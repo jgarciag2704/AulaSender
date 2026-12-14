@@ -1,39 +1,45 @@
-# Sobre-escribo de produccion. Uso en el VPS:
-#   docker compose -f docker-compose.yml -f docker-compose.evolution.yml -f docker-compose.production.yml up -d
+# Sobre-escribo de produccion. Uso (los TRES archivos juntos, como hace deploy.sh):
+#   docker compose -f docker-compose.yml -f docker-compose.evolution.yml \
+#     -f docker-compose.production.yml --profile worker up -d
 #
-# Dos diferencias importantes con el compose de desarrollo:
-#   1. El puerto NO se publica a 0.0.0.0. Se limita a 127.0.0.1 para que la unica
-#      puerta sea el nginx del VPS con TLS. Publicar 3000:80 sin bind (como quedo
-#      en el otro proyecto) deja la app expuesta a internet sin HTTPS y con la
-#      cookie de sesion sin marcar como segura.
-#   2. El worker arranca por defecto (en desarrollo esta tras --profile worker).
+# Por que no hay nada de puertos aqui: el bind loopback se controla con
+# APP_BIND=127.0.0.1 en el .env, no con este archivo. Compose ACUMULA las listas de
+# `ports` al fusionar, asi que redefinir la seccion dejaria tambien publicado el
+# 0.0.0.0 del base. Tampoco hay `restart:`: los cuatro servicios del base ya lo
+# declaran y los tres de Evolution estan en docker-compose.evolution.yml.
+#
+# Tampoco se declara aqui a aulasender_evolution*: no existen en el base, y mencionarlos
+# hace que "base + produccion" a secas falle con
+#   service "aulasender_evolution" has neither an image nor a build context
+# en lugar de simplemente no aplicar nada.
+#
+# Lo unico que este archivo hace es limitar los logs.
+
+x-limits: &limites
+  logging:
+    driver: json-file
+    options:
+      # Sin esto, el driver json-file de Docker no tiene tope: cada contenedor escribe
+      # /var/lib/docker/containers/<id>/<id>-json.log hasta llenar el disco. En un VPS
+      # con varios proyectos y sin rotacion, el sintoma llega como "el servidor no
+      # arranca" o MySQL cae por disco lleno, casi siempre de madrugada.
+      max-size: "10m"
+      max-file: "3"
 
 services:
-  # El bind del puerto se controla con APP_BIND=127.0.0.1 en el .env, no aqui:
-  # Compose acumula las listas de `ports` al fusionar archivos, y sobreescribir la
-  # seccion en este override dejaria tambien el 0.0.0.0 del base (publicado igual).
-  aulasender_web:
-    restart: unless-stopped
-
+  # La app escribe por stdout solo lo que PHP-FPM reporta; el detalle de la aplicacion
+  # va a storage/logs/php-error.log, que es un volumen y no se afecta por esto.
   aulasender_app:
-    restart: unless-stopped
+    <<: *limites
 
+  aulasender_web:
+    <<: *limites
+
+  # MySQL: aqui si interesa conservar algo. Con max-file 3 quedan ~30 MB de log de
+  # arranque/error del contenedor; las consultas largas se ven mejor en la base.
   aulasender_db:
-    restart: unless-stopped
+    <<: *limites
 
-  # En produccion el worker DEBE estar levantado: es lo que envia las campanas
-  # autorizadas. Se activa con --profile worker en deploy.sh, no con
-  # "profiles: []" aqui: se probo con docker compose config --services y una lista
-  # vacia NO desactiva el profile declarado en el archivo base (el servicio seguia
-  # sin arrancar, o sea campanas autorizadas que nunca se envian).
+  # El worker imprime el progreso de cada campana: es el log mas prolífico del stack.
   aulasender_worker:
-    restart: unless-stopped
-
-  aulasender_evolution:
-    restart: unless-stopped
-
-  aulasender_evolution_db:
-    restart: unless-stopped
-
-  aulasender_evolution_redis:
-    restart: unless-stopped
+    <<: *limites

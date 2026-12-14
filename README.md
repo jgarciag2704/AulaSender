@@ -637,10 +637,27 @@ verán siempre la misma IP. La plantilla de nginx ya envía `X-Real-IP` y
 `X-Forwarded-For`. Hay prueba (`tests/direccion_cliente_test.php`) de la suplantación
 y de los CIDR IPv4/IPv6.
 
-**Nginx del VPS.** Plantilla en `deploy/nginx-vps.conf` (fuera del contenedor). Dos
-trampas por versión: `http2 on;` requiere nginx ≥ 1.25.1 (antes se escribe
-`listen 443 ssl http2;`) y `text/html` no debe listarse en `gzip_types` porque avisa
-duplicado.
+**Nginx del VPS.** `deploy/nginx-vps.conf` ya viene con el dominio, el puerto 3010 y la
+sintaxis de **nginx 1.24** (`listen 443 ssl http2;`, que es la de Ubuntu 24.04). La forma
+`http2 on;` llegó en 1.25.1 y en 1.24 da *unknown directive*; y no conviene tener ambas a
+la vez porque nginx reporta *duplicate "http2" directive*.
+
+**Orden obligatorio con el certificado.** El archivo referencia
+`/etc/letsencrypt/live/.../fullchain.pem`, y **`nginx -t` falla si ese archivo no existe**
+(no es una advertencia: no carga). Por eso no se puede copiar primero y pedir el
+certificado después. La secuencia es:
+
+1. Un bloque temporal **solo de puerto 80** para el dominio.
+2. `certbot certonly --nginx` para que escriba los certificados en disco.
+3. Recién entonces copiar `deploy/nginx-vps.conf` completo, que ya encuentra las llaves.
+
+Si se omite el paso 2, `nginx -t` responde
+`cannot load certificate ... No such file or directory` y todo apunta a que el problema es
+la config, cuando es que el certificado todavía no existe.
+
+**Logs.** `docker-compose.production.yml` fija `max-size: 10m` y `max-file: 3`. Sin esto el
+driver `json-file` de Docker no tiene tope y `/var/lib/docker/containers/` crece hasta
+llenar el disco; el sintoma suele ser MySQL cayendo sin explicación.
 
 **Verificación tras desplegar:**
 
