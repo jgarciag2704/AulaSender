@@ -28,4 +28,7 @@ date_default_timezone_set('America/Mexico_City');
 // session_start), ya hay quien lo registre y muestre algo util.
 \App\Services\ManejadorErrores::instalar();
 
+// Antes de cualquier salida: las cabeceras deben ir en la respuesta, no en la vista.
+\App\Services\CabecerasSeguras::aplicar();
+
 \App\Services\Auth::iniciarSesionSegura();

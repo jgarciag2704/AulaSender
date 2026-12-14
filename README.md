@@ -480,6 +480,72 @@ docker compose exec -e DB_DATABASE=aulasender_test aulasender_app php tests/camp
 aprobar la redacción del aviso de privacidad) y registro por NFC/QR con punto de
 captación. La conversión a contacto ya está implementada en la Etapa 2.
 
+## Seguridad aplicada (A4, A6, A7, A8)
+
+Cuatro cierres sobre defectos encontrados en la auditoría. Cada uno tiene su
+prueba y, donde era posible, **control negativo** (se verificó que la prueba falla
+sin el arreglo).
+
+**A4 — el worker sobrevive a la caída de MySQL.** `Database::reconectar()` descarta
+el handle y el siguiente ciclo abre uno nuevo. Sin esto, un reinicio de MySQL dejaba
+al worker zombi reintentando para siempre sobre una conexión muerta
+(`2006 MySQL server has gone away`). Se cubren dos sitios: el lazo principal y la
+consulta de estado de instancia, cuyo `catch` tragaba el error de base y hacía
+`continue` sin llegar nunca al manejador general.
+`tests/worker_reconexion_test.php` mata la conexión del worker desde
+`SHOW PROCESSLIST` y exige que complete la campaña: sin el arreglo, falla.
+**Al actualizar el worker hay que reiniciarlo** (`docker compose restart
+aulasender_worker`): carga el script una sola vez.
+
+**A6 — límite de intentos de login** (`app/Services/LimiteIntentos.php`, tabla
+`intentos_login` vía `database/012_intentos_login.sql`). Tres niveles:
+correo+IP (5), correo (8), IP (40), sobre una ventana de 15 minutos; ajustables por
+`.env`. El umbral por IP va deliberadamente alto: tras puertos publicados de Docker
+o un proxy que no reescribe, **todos los usuarios comparten IP** (se comprobó:
+`auditoria.ip` solo registra `172.21.0.1`), así que un límite agresivo permitiría a
+un atacante cerrar el acceso de toda la escuela.
+Decisión documentada: el bloqueo es **fall-closed** — si falta la migración 012,
+nadie puede iniciar sesión. Es incómodo pero correcto; desactivar el control en
+silencio es la forma habitual de no arreglarlo nunca. **Aplica 012 antes de
+desplegar esta versión.**
+En CLI el limitador se omite a propósito: las suites de integración llaman a
+`Auth::intentarLogin()` directo y su contrato no debe cambiar.
+`tests/login_limite_test.php` comprueba por HTTP que bloquea, que **no cede ni con
+la clave correcta**, que alternar mayúsculas no evade el contador (la colación de
+`usuarios.email` es insensible), que se autodegrada al pasar la ventana y que un
+usuario no paga los fallos de otro.
+
+**A7 — cabeceras de seguridad** (`app/Services/CabecerasSeguras.php`, aplicadas
+desde `config/bootstrap.php`): `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` y
+`Strict-Transport-Security` **solo sobre HTTPS** (mandarlo por HTTP puede bloquear
+el acceso si falla un certificado).
+Deuda conocida y anotada: el CSP incluye `'unsafe-inline'` en `script-src` porque
+las vistas usan `onclick`/`onsubmit` en línea desde la Fase 1. Con esa cláusula el
+CSP no mitiga un XSS inyectado; sí bloquea orígenes ajenos, marcos, objetos,
+`base-uri` y destinos de formulario externos. Quitarla exige migrar esos
+manejadores a eventos con nonce.
+`tests/cabeceras_seguridad_test.php` verifica cabeceras en las 9 pantallas y que la
+página de error también las lleva; la coherencia del CSP con los recursos reales se
+comprobó enumerando las vistas (un solo origen externo, cero `<base>/<object>/<iframe>`,
+QR como `data:` y formularios sin action externa).
+**Tailwind sigue viniendo del CDN**: se evaluó autohospedarlo (451 KB de compilador
+JIT en el navegador: más lento en un teléfono, y Tailwind lo declara no apto para
+producción) y reescribir el CSS a mano (318 clases distintas más variantes
+responsivas: reimplementar un framework y regressionar 9 pantallas). La opción
+correcta es generar CSS estático con `tailwindcss` en el build, lo que añade una
+dependencia de desarrollo y un paso nuevo al despliegue: **pendiente de decidir**.
+
+**A8 — manejador global de errores** (`app/Services/ManejadorErrores.php`, instalado
+en `bootstrap.php` y en modo JSON para el webhook). Cubre `set_exception_handler`
+más un shutdown para errores fatales. Al navegador no le llega nunca el detalle
+(nombres de tabla, rutas, datos); muestra un aviso en español con un
+**código corto de 8 caracteres** que se cruza con `storage/logs/php-error.log`.
+Base de datos caída devuelve 503, no 500. La respuesta de error bufferiza y descarta
+el HTML a medias. En CLI conserva detalle completo y **código de salida 255**, que es
+lo que PHP hacía antes: si no, las suites darían OK sobre errores reales.
+`tests/manejador_errores_test.php` lo verifica en CLI y en un servidor real.
+
 ## Fases de desarrollo
 
 1. **Fundamentos:** Docker/PHP/Nginx/MySQL, PDO, autenticación y auditoría — verificada.
@@ -491,6 +557,7 @@ captación. La conversión a contacto ya está implementada en la Etapa 2.
 7. **Pruebas y despliegue:** integración, seguridad, persistencia y documentación operativa.
 8. **Aspirantes (Etapa 1):** catálogo de carreras, captura, seguimiento y consentimiento — implementado y probado.
 9. **Aspirantes (Etapa 2):** conversión 1:1 a contacto y sello de revisión de listas de destinatarios — implementado y probado. Campañas con aspirantes y NFC siguen pendientes.
+10. **Seguridad y fiabilidad:** reconexión del worker, límite de intentos de login, cabeceras HTTP y manejador global de errores — implementado y probado con control negativo. Queda pendiente la decisión sobre Tailwind y el `proxy` de IP real al pasar a producción.
 
 No se avanza a otra fase hasta verificar la actual. Se respetarán las
 exclusiones de destinatarios y las políticas de WhatsApp; no se implementarán
