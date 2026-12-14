@@ -548,12 +548,16 @@ lo que PHP hacía antes: si no, las suites darían OK sobre errores reales.
 
 ## Despliegue en VPS
 
-Esquema: un solo VPS con Docker Compose, código clonado en `/var/www/<usuario>/aulasender`,
+Dominio de producción: **`admisionesudl.garciacore.com`** — ya está escrito en
+`deploy/nginx-vps.conf`, `.env.production.example` y los comandos de esta sección.
+
+Esquema: un solo VPS con Docker Compose, código clonado en `/var/www/jose/aulasender`,
 nginx público del VPS terminando TLS y haciendo proxy al contenedor. No se desplegan
 imágenes: `git pull` + `docker compose up -d`.
 
-**Puertos y exposición.** El contenedor web publica `127.0.0.1:3005:80` mediante
-`APP_BIND=127.0.0.1` en producción. El bind loopback NO se pone en el override de
+**Puertos y exposición.** En producción el contenedor web publica `127.0.0.1:3010:80`
+mediante `APP_BIND=127.0.0.1` y `APP_PORT=3010` (3010 para no chocar con los puertos
+de los otros proyectos del servidor). El bind loopback NO se pone en el override de
 Compose porque las listas de `ports` se **acumulan** al fusionar archivos: el
 `0.0.0.0` del base seguiría expuesto igual. MySQL, PostgreSQL y Redis no publican
 puerto. Verificado con `docker compose config`: un solo `host_ip`.
@@ -612,8 +616,9 @@ duplicado.
 docker compose --profile worker -f docker-compose.yml -f docker-compose.evolution.yml \
   -f docker-compose.production.yml ps
 docker compose logs --tail 30 app
-curl -sI https://TU-DOMINIO/login.php | grep -i content-security-policy   # debe salir
-curl -s -o /dev/null -w "%{http_code}\n" https://TU-DOMINIO/.env          # debe dar 4xx
+curl -sI https://admisionesudl.garciacore.com/login.php | grep -i content-security-policy   # debe salir
+curl -s -o /dev/null -w "%{http_code}\n" https://admisionesudl.garciacore.com/.env          # debe dar 4xx
+curl -s -o /dev/null -w "%{http_code}\n" https://admisionesudl.garciacore.com/webhook_evolution.php  # 403: no se expone
 ```
 
 **Respaldos.** Nada automático: manuales, antes de cada cambio. El volumen `db_data`
