@@ -38,16 +38,56 @@ final class Aspirante
         $stmt = Database::connection()->prepare(
             'SELECT a.*,
                     creounombre.nombre AS creado_por_nombre,
-                    autusuario.nombre AS autorizacion_usuario_nombre
+                    autusuario.nombre AS autorizacion_usuario_nombre,
+                    c.nombre AS contacto_nombre,
+                    c.telefono_normalizado AS contacto_telefono
              FROM aspirantes a
              LEFT JOIN usuarios creounombre ON creounombre.id = a.creado_por
              LEFT JOIN usuarios autusuario ON autusuario.id = a.autorizacion_usuario_id
+             LEFT JOIN contactos c ON c.id = a.contacto_id
              WHERE a.id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
         $aspirante = $stmt->fetch();
 
         return $aspirante ?: null;
+    }
+
+    /**
+     * Vincula el aspirante con un contacto existente o recién creado.
+     *
+     * Check-and-set sobre contacto_id IS NULL: convertir dos veces no produce
+     * dos contactos ni dos sellos, y dos solicitudes concurrentes no dejan al
+     * aspirante apuntando a filas distintas.
+     */
+    public static function vincularContacto(int $aspiranteId, int $contactoId): bool
+    {
+        $stmt = Database::connection()->prepare(
+            'UPDATE aspirantes
+             SET contacto_id = :contacto_id, convertido_en = CURRENT_TIMESTAMP
+             WHERE id = :id AND contacto_id IS NULL'
+        );
+        $stmt->execute(['contacto_id' => $contactoId, 'id' => $aspiranteId]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    /**
+     * Aspirante que ya tiene ocupado ese contacto, si lo hay.
+     *
+     * Es la contraparte del UNIQUE: el segundo aspirante que intente enlazarse al
+     * mismo contacto debe recibir un aviso con el dueño actual, no un error de
+     * clave duplicada.
+     */
+    public static function ocupanteDeContacto(int $contactoId): ?array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT id, nombre, creado_en FROM aspirantes WHERE contacto_id = :contacto_id LIMIT 1'
+        );
+        $stmt->execute(['contacto_id' => $contactoId]);
+        $ocupante = $stmt->fetch();
+
+        return $ocupante ?: null;
     }
 
     /**
@@ -274,12 +314,13 @@ final class Aspirante
                         AND proxima_accion_at IS NOT NULL
                         AND proxima_accion_at <= CURRENT_TIMESTAMP) AS pendientes_hoy,
                     SUM(estado = 'inscrito') AS inscritos,
-                    SUM(estado = 'no_interesado') AS no_interesados
+                    SUM(estado = 'no_interesado') AS no_interesados,
+                    SUM(contacto_id IS NOT NULL) AS convertidos
              FROM aspirantes"
         );
         $fila = $stmt->fetch() ?: [];
         $resumen = [];
-        foreach (['total', 'hoy', 'periodo', 'autorizados', 'pendientes_hoy', 'inscritos', 'no_interesados'] as $clave) {
+        foreach (['total', 'hoy', 'periodo', 'autorizados', 'pendientes_hoy', 'inscritos', 'no_interesados', 'convertidos'] as $clave) {
             $resumen[$clave] = (int) ($fila[$clave] ?? 0);
         }
 

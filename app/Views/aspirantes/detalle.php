@@ -197,6 +197,80 @@ $id = (int) ($aspirante['id'] ?? 0);
       </section>
     </div>
 
+    <!-- Conversion a contacto -->
+    <?php $contactoVinculado = (int) ($aspirante['contacto_id'] ?? 0); ?>
+    <?php if ($contactoVinculado > 0): ?>
+      <section class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-900">
+        <h2 class="text-base font-semibold">✔ Convertido en contacto</h2>
+        <p class="mt-1">
+          Está vinculado al contacto <strong>#<?= $contactoVinculado ?></strong>
+          <?php if (!empty($aspirante['contacto_nombre'])): ?>
+            (<?= $escape($aspirante['contacto_nombre']) ?> · <?= $escape($aspirante['contacto_telefono'] ?? '') ?>)
+          <?php endif; ?>.
+          <?php if (!empty($aspirante['convertido_en'])): ?>
+            El <?= $escape($aspirante['convertido_en']) ?>.
+          <?php endif; ?>
+        </p>
+        <p class="mt-2 text-xs">
+          Este expediente y el contacto son registros separados: los datos del papel quedan aquí y
+          el contacto es el que usa la maquinaria de campañas. No se fusionan ni se sincronizan.
+        </p>
+        <a class="mt-3 inline-block rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50"
+           href="/contactos.php?buscar=<?= $escape($aspirante['telefono_normalizado'] ?? '') ?>">Ver en Contactos</a>
+      </section>
+    <?php elseif ($aspirante['estado'] !== 'inscrito'): ?>
+      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-base font-semibold">Conversión a contacto</h2>
+        <p class="mt-1 text-sm text-slate-500">
+          Todavía no disponible: solo se da de alta como contacto al aspirante
+          <strong>inscrito</strong>. Cuando se confirme la inscripción, cambia el estado a
+          «Inscrito» y aquí aparecerá la opción.
+        </p>
+      </section>
+    <?php else: ?>
+      <section class="rounded-xl border-2 border-sky-300 bg-white p-5 shadow-sm">
+        <h2 class="text-base font-semibold">Paso final: darlo de alta como contacto</h2>
+
+        <?php if ($conversion['excluido']): ?>
+          <div class="mt-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            Este teléfono está en la lista de <strong>exclusiones</strong>. Al convertirlo quedará en
+            Contactos, pero <strong>no recibirá ningún mensaje</strong> hasta que se retire la exclusión.
+          </div>
+        <?php endif; ?>
+
+        <div class="mt-3 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          <?php if ($conversion['estado'] === 'vincular'): ?>
+            Ya existe un contacto con este teléfono
+            <?php foreach ($conversion['candidatos'] as $candidato): ?>
+              (<strong>#<?= (int) $candidato['id'] ?></strong> · <?= $escape($candidato['nombre']) ?>)
+            <?php endforeach; ?>.
+            <strong>Se va a enlazar a ese contacto, sin crear un duplicado.</strong>
+          <?php else: ?>
+            No hay ningún contacto con este teléfono: se creará uno nuevo con el nombre y el número
+            de este aspirante.
+          <?php endif; ?>
+          <ul class="mt-2 list-disc list-inside text-xs">
+            <li>Matrícula, periodo y carrera quedan vacíos a propósito: este expediente no los tiene.</li>
+            <li>El contacto entra en las campañas de alumnos que se preparen de ahora en adelante.</li>
+            <li>Esta acción no envía ningún mensaje ni modifica campañas ya preparadas.</li>
+          </ul>
+        </div>
+
+        <form method="post" class="mt-4 space-y-3">
+          <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
+          <input type="hidden" name="id" value="<?= $id ?>">
+          <input type="hidden" name="accion" value="convertir">
+          <label class="block text-sm font-medium">Cómo se confirmó la inscripción *
+            <input name="nota" required maxlength="200" placeholder="Ej. inscrito en el sistema escolar el 14/12, folio 2026-114"
+                   class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal text-sm">
+          </label>
+          <button class="rounded-lg bg-sky-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-600" type="submit">
+            Convertir en contacto
+          </button>
+        </form>
+      </section>
+    <?php endif; ?>
+
     <!-- Seguimiento -->
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 class="text-base font-semibold">Seguimiento</h2>

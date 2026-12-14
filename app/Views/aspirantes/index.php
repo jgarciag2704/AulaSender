@@ -63,6 +63,7 @@ $hoy = date('Y-m-d');
         <h2 class="text-xs uppercase text-slate-500">Cerrados</h2>
         <p class="mt-2 text-3xl font-semibold"><?= $numero($resumen['inscritos']) ?> <span class="text-sm font-normal text-slate-500">inscritos</span></p>
         <p class="mt-1 text-xs text-slate-500"><?= $numero($resumen['no_interesados']) ?> no interesados</p>
+        <p class="mt-1 text-xs text-slate-500"><?= $numero($resumen['convertidos']) ?> dados de alta como contacto</p>
       </div>
     </section>
 

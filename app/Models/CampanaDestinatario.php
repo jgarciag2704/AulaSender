@@ -213,6 +213,35 @@ final class CampanaDestinatario
         return [$where, $params];
     }
 
+    /**
+     * Huella de la poblacion materializada de una campana.
+     *
+     * Identifica LA LISTA, no solo su tamano: dos preparaciones con el mismo
+     * numero de destinatarios pero distinta gente producen huellas distintas.
+     * Se construye con COUNT + SUM(CRC32(...)) para que sea independiente del
+     * orden de las filas y del tamano del resultado (GROUP_CONCAT se truncaria
+     * con el group_concat_max_len por defecto y daria huellas falsas).
+     *
+     * Devuelve null si la campana aun no tiene destinatarios.
+     */
+    public static function selloPoblacion(int $campanaId): ?string
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CRC32(CONCAT(telefono_normalizado, '|', SHA2(mensaje_renderizado, 256)))), 0) AS firma
+             FROM campana_destinatarios
+             WHERE campana_id = :campana_id"
+        );
+        $stmt->execute(['campana_id' => $campanaId]);
+        $fila = $stmt->fetch();
+        $total = (int) ($fila['total'] ?? 0);
+        if ($total === 0) {
+            return null;
+        }
+
+        return hash('sha256', $total . '|' . (string) $fila['firma']);
+    }
+
     /** Opciones de campaña para el filtro del historial. */
     public static function campanasParaFiltro(int $limite = 300): array
     {

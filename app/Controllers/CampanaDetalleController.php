@@ -69,6 +69,7 @@ final class CampanaDetalleController
                 'borrador' => 'La campaña volvió a borrador y se descartó la selección anterior.',
                 'pausada' => 'Campaña pausada: el worker no reclamará nuevos destinos.',
                 'reanudada' => 'Campaña reanudada; volverá a la cola en el siguiente ciclo del worker.',
+                'revisada' => 'Revisión confirmada. Un administrador ya puede autorizar el envío.',
             ];
             foreach ($flash as $parametro => $texto) {
                 if (($_GET[$parametro] ?? '') === '1') {
@@ -100,6 +101,11 @@ final class CampanaDetalleController
         $conteos = CampanaDestinatario::conteos($id);
         $muestra = CampanaDestinatario::muestra($id, 5);
         $esAdministrador = Auth::esAdministrador();
+        // Solo relevante mientras la lista es revisable: evita un agregado inutil
+        // en campanas ya autorizadas, en envio o cerradas.
+        $estadoRevision = $campana['estado'] === 'en_revision'
+            ? Campana::estadoRevision($id)
+            : 'no_aplicable';
 
         require dirname(__DIR__) . '/Views/campanas/detalle.php';
     }
@@ -150,6 +156,14 @@ final class CampanaDetalleController
                 Auditoria::registrar($usuarioId, 'campana_volvio_borrador', 'campanas', $id);
                 return '/campana.php?id=' . $id . '&borrador=1';
 
+            case 'revisar':
+                $sello = Campana::registrarRevision($id, $usuarioId);
+                Auditoria::registrar($usuarioId, 'campana_destinatarios_revisados', 'campanas', $id, [
+                    'sello' => substr($sello, 0, 12),
+                    'destinatarios' => (int) $campana['total_destinatarios'],
+                ]);
+                return '/campana.php?id=' . $id . '&revisada=1';
+
             case 'autorizar':
                 if (!Auth::esAdministrador()) {
                     http_response_code(403);
@@ -164,7 +178,7 @@ final class CampanaDetalleController
                 if (mb_strlen($nota) > 255) {
                     throw new RuntimeException('La nota de autorización no debe exceder 255 caracteres.');
                 }
-                Campana::autorizar($id, $usuarioId, $nota === '' ? null : $nota);
+                Campana::autorizar($id, $usuarioId, $nota === '' ? null : $nota, true);
                 Auditoria::registrar($usuarioId, 'campana_autorizada', 'campanas', $id, [
                     'nombre' => $campana['nombre'],
                     'destinatarios' => (int) $campana['total_destinatarios'],
@@ -223,6 +237,7 @@ final class CampanaDetalleController
         $pagina = 1;
         $paginas = 1;
         $esAdministrador = Auth::esAdministrador();
+        $estadoRevision = 'no_aplicable';
         require dirname(__DIR__) . '/Views/campanas/detalle.php';
     }
 }

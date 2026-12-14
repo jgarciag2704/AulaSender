@@ -62,7 +62,10 @@ final class Campana
     public static function buscarPorId(int $id): ?array
     {
         $stmt = Database::connection()->prepare(
-            'SELECT * FROM campanas WHERE id = :id LIMIT 1'
+            'SELECT cam.*, revu.nombre AS revision_usuario_nombre
+             FROM campanas cam
+             LEFT JOIN usuarios revu ON revu.id = cam.revision_usuario_id
+             WHERE cam.id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
         $campana = $stmt->fetch();
@@ -258,7 +261,10 @@ final class Campana
                      variables = :variables,
                      total_destinatarios = :total,
                      total_excluidos = :excluidos,
-                     total_duplicados_omitidos = :duplicados
+                     total_duplicados_omitidos = :duplicados,
+                     revision_hash = NULL,
+                     revision_usuario_id = NULL,
+                     revision_en = NULL
                  WHERE id = :id'
             );
             $actualizar->execute([
@@ -284,10 +290,74 @@ final class Campana
     }
 
     /**
+     * Sella la revisión humana de la lista materializada de destinatarios.
+     *
+     * Solo tiene sentido en 'en_revision': es la pantalla donde se ven los
+     * ejemplos ya renderizados. Devuelve la huella sellada.
+     */
+    public static function registrarRevision(int $id, int $usuarioId): string
+    {
+        $campana = self::buscarPorId($id);
+        if ($campana === null) {
+            throw new RuntimeException('No se encontró la campaña.');
+        }
+        if ($campana['estado'] !== 'en_revision') {
+            throw new RuntimeException(
+                'Solo se puede confirmar la revisión de una campaña en revisión.'
+            );
+        }
+
+        $sello = CampanaDestinatario::selloPoblacion($id);
+        if ($sello === null) {
+            throw new RuntimeException('La campaña no tiene destinatarios que revisar.');
+        }
+
+        $stmt = Database::connection()->prepare(
+            'UPDATE campanas
+             SET revision_hash = :sello, revision_usuario_id = :usuario, revision_en = CURRENT_TIMESTAMP
+             WHERE id = :id AND estado = \'en_revision\''
+        );
+        $stmt->execute(['sello' => $sello, 'usuario' => $usuarioId, 'id' => $id]);
+        if ($stmt->rowCount() !== 1) {
+            throw new RuntimeException('La campaña cambió de estado mientras se guardaba la revisión.');
+        }
+
+        return $sello;
+    }
+
+    /**
+     * Estado del sello: 'al_dia', 'pendiente' (nunca revisada) o 'obsoleta'
+     * (la lista materializada ya no es la que se revisó).
+     */
+    public static function estadoRevision(int $id): string
+    {
+        $campana = self::buscarPorId($id);
+        if ($campana === null) {
+            throw new RuntimeException('No se encontró la campaña.');
+        }
+        $guardado = $campana['revision_hash'] ?? null;
+        if ($guardado === null) {
+            return 'pendiente';
+        }
+        $actual = CampanaDestinatario::selloPoblacion($id);
+
+        return $actual !== null && hash_equals((string) $guardado, $actual) ? 'al_dia' : 'obsoleta';
+    }
+
+    /**
      * Autorización explícita: solo administradores (comprobado en el
      * controlador) y solo campañas en revisión con destinatarios.
+     *
+     * $exigirRevision añade el candado de la Etapa 2: la persona que autoriza
+     * debe haber confirmado la lista MATERIALIZADA, no un conteo. preparar()
+     * reemplaza los destinatarios en 'en_revision', así que sin este sello una
+     * conversión aspirante→contacto entre "preparar" y "autorizar" cambiaría a
+     * quién se escribe sin que nadie lo volviera a revisar.
+     *
+     * El default es false para no cambiar el contrato de las llamadas ya
+     * verificadas; toda ruta web pasa true.
      */
-    public static function autorizar(int $id, int $usuarioId, ?string $nota): void
+    public static function autorizar(int $id, int $usuarioId, ?string $nota, bool $exigirRevision = false): void
     {
         $campana = self::buscarPorId($id);
         if ($campana === null) {
@@ -298,6 +368,21 @@ final class Campana
         }
         if ((int) $campana['total_destinatarios'] < 1) {
             throw new RuntimeException('La campaña no tiene destinatarios preparados.');
+        }
+
+        if ($exigirRevision) {
+            $actual = CampanaDestinatario::selloPoblacion($id);
+            $revisada = $campana['revision_hash'] ?? null;
+            if ($revisada === null || $actual === null) {
+                throw new RuntimeException(
+                    'Hay que confirmar la revisión de la lista de destinatarios antes de autorizar el envío.'
+                );
+            }
+            if (!hash_equals((string) $revisada, $actual)) {
+                throw new RuntimeException(
+                    'La lista de destinatarios cambió desde que se revisó. Vuelva a revisarla antes de autorizar.'
+                );
+            }
         }
 
         $stmt = Database::connection()->prepare(
@@ -402,7 +487,8 @@ final class Campana
             $actualizar = $pdo->prepare(
                 'UPDATE campanas
                  SET estado = \'borrador\', total_destinatarios = 0,
-                     total_excluidos = 0, total_duplicados_omitidos = 0
+                     total_excluidos = 0, total_duplicados_omitidos = 0,
+                     revision_hash = NULL, revision_usuario_id = NULL, revision_en = NULL
                  WHERE id = :id'
             );
             $actualizar->execute(['id' => $id]);

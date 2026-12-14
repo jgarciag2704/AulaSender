@@ -9,9 +9,9 @@ use App\Models\Aspirante;
 use App\Models\AspiranteActividad;
 use App\Models\AspiranteCarrera;
 use App\Models\Carrera;
+use App\Services\AspiranteConversion;
 use App\Services\AspiranteSeguimiento;
 use App\Services\Auth;
-use App\Services\TelefonoNormalizer;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -75,6 +75,8 @@ final class AspiranteController
                 'autorizacion' => 'Autorización de WhatsApp actualizada.',
                 'proxima' => 'Próxima acción actualizada.',
                 'carreras' => 'Carreras de interés actualizadas.',
+                'convertido' => 'Aspirante convertido. Ya existe un contacto con sus datos: '
+                    . 'entra en las campañas de alumnos que se preparen de ahora en adelante.',
             ];
             foreach ($flash as $parametro => $texto) {
                 if (($_GET[$parametro] ?? '') === '1') {
@@ -94,6 +96,9 @@ final class AspiranteController
             (string) $aspirante['telefono_normalizado'],
             $id
         );
+        // Analisis sin efectos: la ficha debe explicar QUE va a pasar antes de
+        // que el operador pulse (crear contacto nuevo vs. enlazar uno existente).
+        $conversion = (new AspiranteConversion())->analizar($id);
 
         require dirname(__DIR__) . '/Views/aspirantes/detalle.php';
     }
@@ -159,6 +164,17 @@ final class AspiranteController
                     $usuarioId
                 );
                 return '/aspirante.php?id=' . $id . '&carreras=1';
+
+            case 'convertir':
+                // AspiranteConversion::convertir() ya deja la actividad en el
+                // historial y su propia fila de auditoria (con contacto_id, modo y
+                // telefono): no se duplica aqui a proposito.
+                (new AspiranteConversion())->convertir(
+                    $id,
+                    $usuarioId,
+                    (string) ($_POST['nota'] ?? '')
+                );
+                return '/aspirante.php?id=' . $id . '&convertido=1';
         }
 
         http_response_code(400);
@@ -174,6 +190,10 @@ final class AspiranteController
         $carrerasCatalogo = Carrera::listar();
         $actividades = [];
         $duplicados = [];
+        $conversion = [
+            'estado' => 'no_aplicable', 'contacto_id' => null, 'ocupante' => null,
+            'candidatos' => [], 'excluido' => false, 'resuelto' => false,
+        ];
         $mensaje = null;
 
         require dirname(__DIR__) . '/Views/aspirantes/detalle.php';

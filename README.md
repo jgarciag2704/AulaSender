@@ -210,6 +210,17 @@ El ciclo de una campaña es:
 3. **Autorización explícita:** solo un administrador, con casilla de
    confirmación y nota opcional, puede dejar la campaña como *autorizada*.
    Cada acción queda registrada en auditoría.
+   **Desde la Etapa 2 hay un paso previo obligatorio:** alguien debe pulsar
+   «Confirmo que revisé estos N destinatarios» en la ficha de la campaña. Eso
+   guarda `revision_hash`, huella de la **lista materializada** (conteo + teléfono
+   + mensaje renderizado de cada fila), y `autorizar()` la exige. Motivo:
+   `preparar()` hace `DELETE` + reinserción de los destinatarios mientras la
+   campaña está en *en revisión*; sin el sello, la lista podía cambiar entre que
+   alguien la miraba y que un administrador la autorizaba (se firmaba un número,
+   no una lista). El botón de autorizar aparece bloqueado hasta confirmar la
+   revisión, y si la lista cambia después el sello queda **obsoleto**.
+   `preparar()` y `volverBorrador()` limpian el sello. El worker y `ColaEnvios` no
+   intervinieron: `ColaEnvios::reclamar()` sigue sin conocer `contactos`.
 4. **Cancelación/eliminación:** una campaña puede cancelarse en cualquier
    momento; los destinos pendientes quedan `omitido` y los ya iniciados
    registran su resultado. Solo se eliminan borradores y canceladas.
@@ -391,12 +402,35 @@ Detalles de comportamiento:
   cambia con una acción explícita en la ficha, que guarda fecha, usuario y medio
   (verbal/escrito/sistema) y exige una nota de evidencia. Ningún estado comercial
   implica autorización, y en esta etapa ningún aspirante puede entrar en una campaña.
-  Falta la redacción aprobada del aviso de privacidad: el módulo registra el hecho,
-  no lo sustituye.
+   **Falta la redacción aprobada del aviso de privacidad:** el módulo registra el
+   hecho, quién, cuándo y con qué medio, pero eso no sustituye al aviso. Mientras la
+   universidad no apruebe el texto, la autorización queda operativa pero sin valor
+   formal, y esa es la condición que bloquea la Etapa 3.
+- **Conversión a contacto (Etapa 2).** Solo desde el estado **Inscrito** y por
+  acción manual: no hay conversión automática ni gancho por cambio de estado.
+  Si el teléfono **ya está en `contactos`, se enlaza** ese contacto y no se crea
+  un duplicado; si no existe, se crea un contacto con nombre y teléfono del
+  aspirante y `matricula`, `carrera` y `periodo` **vacíos a propósito** (el
+  aspirante tiene N carreras de interés, no una carrera cursada: rellenarlo
+  metería datos falsos en las campañas de fichas). La relación es **1:1**
+  (`contacto_id` nullable + `UNIQUE`, MySQL admite N NULL): si otro aspirante ya
+  ocupa ese contacto, se **rechaza** el vínculo y se avisa a quién pertenece, en
+  lugar de fallar con un error de clave duplicada. Convertir dos veces es
+  inofensivo (CAS sobre `contacto_id IS NULL`). Borrar el contacto libera el
+  vínculo sin borrar el expediente del aspirante.
+  Consecuencia que hay que tener presente: al existir el contacto, esa persona
+  **entra en el universo de las campañas de alumnos** (recordar que `preparar()`
+  selecciona `FROM contactos`), por eso la conversión deja actividad y auditoría.
 
-No se modificó `contactos`, `campanas`, `campana_destinatarios`, `ColaEnvios` ni el
-worker. Migraciones nuevas: `009_aspirantes_carreras.sql` y
-`010_aspirantes_actividades.sql`, aditivas y reejecutables.
+**Qué quedó intacto y qué no.** No se tocaron `contactos` (ni esquema ni código),
+`campana_destinatarios`, `ColaEnvios`, `GatewayEvolution` ni `send_worker.php`.
+`campanas` **sí** recibió columnas nuevas en la Etapa 2 (`revision_hash`,
+`revision_usuario_id`, `revision_en`), todas `NULL` y aditivas: las campañas ya
+existentes siguen comportándose igual hasta que alguien use la revisión.
+
+Migraciones nuevas: `009_aspirantes_carreras.sql`,
+`010_aspirantes_actividades.sql` y `011_aspirantes_conversion.sql`, aditivas y
+reejecutables.
 
 **Aplicarlas en una instalación existente.** `docker-entrypoint-initdb.d` solo actúa
 con el volumen `db_data` vacío, así que en una base que ya existe hay que aplicarlas
@@ -409,7 +443,8 @@ no `44697365 3F6F`). Copia el archivo al contenedor:
 ```powershell
 docker compose cp database\009_aspirantes_carreras.sql aulasender_db:/tmp/009.sql
 docker compose cp database\010_aspirantes_actividades.sql aulasender_db:/tmp/010.sql
-docker compose exec aulasender_db sh -lc 'for f in /tmp/009.sql /tmp/010.sql; do mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --default-character-set=utf8mb4 "$MYSQL_DATABASE" < $f; done'
+docker compose cp database\011_aspirantes_conversion.sql aulasender_db:/tmp/011.sql
+docker compose exec aulasender_db sh -lc 'for f in /tmp/009.sql /tmp/010.sql /tmp/011.sql; do mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --default-character-set=utf8mb4 "$MYSQL_DATABASE" < $f; done'
 ```
 
 **Prueba automatizada.** `tests/aspirantes_integration_test.php` escribe y borra
@@ -422,11 +457,14 @@ docker compose exec aulasender_db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWO
 docker compose cp database/. aulasender_db:/sql
 docker compose exec aulasender_db sh -lc 'for f in /sql/*.sql; do mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --default-character-set=utf8mb4 aulasender_test < $f; done'
 docker compose exec -e DB_DATABASE=aulasender_test aulasender_app php tests/aspirantes_integration_test.php
+# Etapa 2: conversion y sello de revision (tambien requieren esquema aislado)
+docker compose exec -e DB_DATABASE=aulasender_test aulasender_app php tests/aspirantes_conversion_test.php
+docker compose exec -e DB_DATABASE=aulasender_test aulasender_app php tests/campana_revision_test.php
 ```
 
-**Siguiente etapa (no implementada):** conversión de aspirante inscrito a contacto
-(relación 1:1 vía `aspirantes.contacto_id`), campañas con audiencia de aspirantes y
-registro por NFC/QR con punto de captación.
+**Pendiente de etapas siguientes:** campañas dirigidas a aspirantes (bloqueadas hasta
+aprobar la redacción del aviso de privacidad) y registro por NFC/QR con punto de
+captación. La conversión a contacto ya está implementada en la Etapa 2.
 
 ## Fases de desarrollo
 
@@ -437,7 +475,8 @@ registro por NFC/QR con punto de captación.
 5. **Worker:** cola MySQL, bloqueos, estados, reintentos seguros y recuperación — implementado y probado con simulación; envío real pendiente de verificación autorizada.
 6. **Dashboard e historial:** métricas reales, filtros y exportaciones — implementado y probado.
 7. **Pruebas y despliegue:** integración, seguridad, persistencia y documentación operativa.
-8. **Aspirantes (Etapa 1):** catálogo de carreras, captura, seguimiento y consentimiento — implementado y probado. Conversión a contactos, campañas con aspirantes y NFC quedan para las etapas siguientes.
+8. **Aspirantes (Etapa 1):** catálogo de carreras, captura, seguimiento y consentimiento — implementado y probado.
+9. **Aspirantes (Etapa 2):** conversión 1:1 a contacto y sello de revisión de listas de destinatarios — implementado y probado. Campañas con aspirantes y NFC siguen pendientes.
 
 No se avanza a otra fase hasta verificar la actual. Se respetarán las
 exclusiones de destinatarios y las políticas de WhatsApp; no se implementarán

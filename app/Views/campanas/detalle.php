@@ -166,6 +166,41 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
               (los de arriba, ya con sus datos personales). Después del envío solo puedes cancelar lo pendiente, no retirar mensajes ya entregados.
             </div>
 
+            <?php
+            // La autorizacion exige haber revisado ESTA lista materializada:
+            // «Volver a preparar» reemplaza los destinatarios, y una conversion
+            // aspirante->contacto puede sumar filas despues de la revision.
+            $detalleRevision = 'Revisión confirmada';
+            if (!empty($campana['revision_usuario_nombre'])) {
+                $detalleRevision .= ' por ' . $campana['revision_usuario_nombre'];
+            }
+            if (!empty($campana['revision_en'])) {
+                $detalleRevision .= ' el ' . $campana['revision_en'];
+            }
+            $avisosRevision = [
+                'al_dia' => [$detalleRevision, 'border-emerald-200 bg-emerald-50 text-emerald-900'],
+                'pendiente' => ['Falta confirmar la revisión de esta lista. Nadie puede autorizar el envío hasta que alguien la revise.', 'border-amber-300 bg-amber-50 text-amber-900'],
+                'obsoleta' => ['La lista cambió desde la última revisión. Vuelve a confirmarla antes de autorizar: el conteo que se revisó ya no es el actual.', 'border-red-300 bg-red-50 text-red-800'],
+            ];
+            $avisoRevision = $avisosRevision[$estadoRevision] ?? $avisosRevision['pendiente'];
+            ?>
+            <div class="mt-3 rounded-lg border px-4 py-3 text-sm <?= $avisoRevision[1] ?>">
+              <strong><?= $escape($avisoRevision[0]) ?></strong>
+              <?php if ($estadoRevision !== 'al_dia'): ?>
+                <form method="post" class="mt-2">
+                  <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
+                  <input type="hidden" name="id" value="<?= $escape($campana['id']) ?>">
+                  <input type="hidden" name="accion" value="revisar">
+                  <button class="rounded-lg bg-acento px-4 py-2 text-sm font-medium text-white hover-acento" type="submit">
+                    ✔ Confirmo que revisé estos <?= $escape($campana['total_destinatarios']) ?> destinatarios
+                  </button>
+                  <p class="mt-1 text-xs opacity-80">
+                    Cuenta como revisión de los ejemplos de arriba (nombre, teléfono y mensaje ya renderizados).
+                  </p>
+                </form>
+              <?php endif; ?>
+            </div>
+
             <?php if ($esAdministrador): ?>
               <form method="post" class="mt-4 space-y-3">
                 <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
@@ -178,9 +213,15 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
                 <label class="block text-sm font-medium">Nota para el registro (opcional)
                   <input name="nota_autorizacion" maxlength="255" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Ej. Visto bueno de dirección — periodo 2026">
                 </label>
-                <button type="submit" class="rounded-lg bg-sky-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-600">
+                <button type="submit" <?= $estadoRevision === 'al_dia' ? '' : 'disabled' ?>
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold text-white <?= $estadoRevision === 'al_dia' ? 'bg-sky-700 hover:bg-sky-600' : 'bg-slate-300 cursor-not-allowed' ?>">
                   ✔ Autorizar envío
                 </button>
+                <?php if ($estadoRevision !== 'al_dia'): ?>
+                  <p class="text-xs text-slate-500">
+                    Bloqueado hasta confirmar la revisión de la lista (arriba).
+                  </p>
+                <?php endif; ?>
               </form>
             <?php else: ?>
               <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
