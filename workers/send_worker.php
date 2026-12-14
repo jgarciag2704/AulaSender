@@ -12,12 +12,16 @@ require dirname(__DIR__) . '/config/bootstrap.php';
 use App\Models\InstanciaWhatsapp;
 use App\Services\Auditoria;
 use App\Services\ColaEnvios;
+use App\Services\Database;
 use App\Services\EnvioFalloException;
 use App\Services\EvolutionApiClient;
 use App\Services\EvolutionConfiguracion;
 use App\Services\GatewayEnvio;
 use App\Services\GatewayEvolution;
 use App\Services\GatewaySimulado;
+
+// Nota: el archivo esta en namespace global, por eso PDOException se escribe
+// directo; anadir 'use PDOException;' solo genera un aviso de no-effect.
 
 /**
  * Worker de envíos (Fase 5). Reclama destinos pendientes de campañas
@@ -140,6 +144,13 @@ while (true) {
         }
     } catch (Throwable $exception) {
         logLine('ERROR: ' . $exception->getMessage());
+        // Si el fallo viene de la base (reinicio de MySQL, wait_timeout), el
+        // singleton guarda un handle muerto: sin esto el worker reintentaria
+        // para siempre contra la misma conexion inutil.
+        Database::reconectar('ciclo del worker fallo: ' . $exception->getMessage());
+        // Se fuerza reconsultar el estado en el siguiente ciclo.
+        $estadoInstancia['checked'] = 0.0;
+        $estadoInstancia['state'] = null;
         if (!$loop) {
             exit(1);
         }
@@ -167,6 +178,13 @@ function estadoInstanciaReciente(EvolutionApiClient $cliente, array &$cache): ?s
         return $cache['state'] = $respuesta['instance']['state'];
     } catch (Throwable $exception) {
         logLine('advertencia: no se pudo consultar el estado de la instancia: ' . $exception->getMessage());
+        if ($exception instanceof PDOException) {
+            // Error de base de datos, no de Evolution: hay que descartar el
+            // handle, o este catch silenciaria la caida para siempre (el bucle
+            // hace continue y jamas llega al catch general).
+            Database::reconectar('lectura de instancia fallo');
+            $cache['checked'] = 0.0;
+        }
         return $cache['state'] = null;
     }
 }

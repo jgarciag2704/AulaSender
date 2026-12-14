@@ -263,6 +263,20 @@ Reglas de seguridad implementadas:
 - Reintentos solo para rechazos explícitos de límite de tasa (HTTP 429).
 - Cancelar/pausar una campaña en envío detiene nuevos reclamos; lo ya enviado
   no se retira.
+- **Si cae la base, el worker se recupera solo.** `Database::reconectar()`
+  descarta el handle PDO para que el siguiente ciclo abra uno nuevo. Sin esto, un
+  reinicio de MySQL (mantenimiento, OOM, arranque del host) dejaba al worker en
+  `--loop` como zombi: el singleton reutilizaba una conexión muerta y todos los
+  intentos fallaban con `2006 MySQL server has gone away`, atascando las campañas
+  autorizadas indefinidamente y sin más aviso que líneas de ERROR en el log. La
+  cobertura incluye también la consulta de estado de la instancia, cuyo `catch`
+  tragaba el error de base y hacía `continue` sin llegar nunca al manejador general.
+  Está cubierto por `tests/worker_reconexion_test.php`, que mata la conexión del
+  worker desde `SHOW PROCESSLIST` y exige que complete la campaña después: sin el
+  fix, esa prueba falla (verificado por control negativo).
+- **Tras actualizar el código del worker hay que reiniciarlo**
+  (`docker compose restart aulasender_worker`): es un proceso largo que carga el
+  script una sola vez.
 
 Ejecución manual (una pasada sobre lo pendiente):
 
