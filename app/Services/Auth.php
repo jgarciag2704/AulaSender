@@ -44,7 +44,7 @@ final class Auth
 
     public static function intentarLogin(string $email, string $password): bool
     {
-        $ip = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null;
+        $ip = DireccionCliente::resolver();
         self::$esperaPendiente = 0;
 
         // Primero el limite: si esta bloqueado, ni se consulta la base de usuarios

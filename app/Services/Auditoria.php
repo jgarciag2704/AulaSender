@@ -25,7 +25,9 @@ final class Auditoria
             'entidad' => $entidad,
             'entidad_id' => $entidadId,
             'detalle' => json_encode($detalle, JSON_UNESCAPED_UNICODE),
-            'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+            // IP real del cliente: detras del proxy del VPS, REMOTE_ADDR seria
+            // siempre la misma y la auditoria no diria desde donde se opero.
+            'ip' => DireccionCliente::resolver(),
         ]);
     }
 

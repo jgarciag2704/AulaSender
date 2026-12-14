@@ -1,0 +1,39 @@
+# Sobre-escribo de produccion. Uso en el VPS:
+#   docker compose -f docker-compose.yml -f docker-compose.evolution.yml -f docker-compose.production.yml up -d
+#
+# Dos diferencias importantes con el compose de desarrollo:
+#   1. El puerto NO se publica a 0.0.0.0. Se limita a 127.0.0.1 para que la unica
+#      puerta sea el nginx del VPS con TLS. Publicar 3000:80 sin bind (como quedo
+#      en el otro proyecto) deja la app expuesta a internet sin HTTPS y con la
+#      cookie de sesion sin marcar como segura.
+#   2. El worker arranca por defecto (en desarrollo esta tras --profile worker).
+
+services:
+  # El bind del puerto se controla con APP_BIND=127.0.0.1 en el .env, no aqui:
+  # Compose acumula las listas de `ports` al fusionar archivos, y sobreescribir la
+  # seccion en este override dejaria tambien el 0.0.0.0 del base (publicado igual).
+  aulasender_web:
+    restart: unless-stopped
+
+  aulasender_app:
+    restart: unless-stopped
+
+  aulasender_db:
+    restart: unless-stopped
+
+  # En produccion el worker DEBE estar levantado: es lo que envia las campanas
+  # autorizadas. Se activa con --profile worker en deploy.sh, no con
+  # "profiles: []" aqui: se probo con docker compose config --services y una lista
+  # vacia NO desactiva el profile declarado en el archivo base (el servicio seguia
+  # sin arrancar, o sea campanas autorizadas que nunca se envian).
+  aulasender_worker:
+    restart: unless-stopped
+
+  aulasender_evolution:
+    restart: unless-stopped
+
+  aulasender_evolution_db:
+    restart: unless-stopped
+
+  aulasender_evolution_redis:
+    restart: unless-stopped

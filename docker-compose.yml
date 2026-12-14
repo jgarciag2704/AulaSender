@@ -24,7 +24,12 @@ services:
     container_name: aulasender_web
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-3005}:80"
+      # APP_BIND permite publicar solo en loopback en produccion (el proxy externo
+      # es el unico que debe alcanzar la app). En desarrollo queda 0.0.0.0 y el
+      # comportamiento no cambia. No se pone el bind en el override de produccion:
+      # Compose ACUMULA las listas de ports, asi que ahi seguiria expuesto el
+      # 0.0.0.0 del archivo base.
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-3005}:80"
     volumes:
       - ./:/var/www/html:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro

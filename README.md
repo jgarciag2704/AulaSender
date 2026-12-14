@@ -546,6 +546,96 @@ el HTML a medias. En CLI conserva detalle completo y **código de salida 255**, 
 lo que PHP hacía antes: si no, las suites darían OK sobre errores reales.
 `tests/manejador_errores_test.php` lo verifica en CLI y en un servidor real.
 
+## Despliegue en VPS
+
+Esquema: un solo VPS con Docker Compose, código clonado en `/var/www/<usuario>/aulasender`,
+nginx público del VPS terminando TLS y haciendo proxy al contenedor. No se desplegan
+imágenes: `git pull` + `docker compose up -d`.
+
+**Puertos y exposición.** El contenedor web publica `127.0.0.1:3005:80` mediante
+`APP_BIND=127.0.0.1` en producción. El bind loopback NO se pone en el override de
+Compose porque las listas de `ports` se **acumulan** al fusionar archivos: el
+`0.0.0.0` del base seguiría expuesto igual. MySQL, PostgreSQL y Redis no publican
+puerto. Verificado con `docker compose config`: un solo `host_ip`.
+
+**Comandos (en el servidor, desde la raíz del repo):**
+
+```bash
+# una sola vez
+cp .env.production.example .env && nano .env      # completar secretos y dominio
+chmod 640 .env && sudo chgrp www-data .env
+docker compose exec app php bin/generate_app_key.php            # pegar en APP_KEY
+docker compose exec app php bin/generate_evolution_secrets.php  # pegar las dos claves
+docker compose exec app php bin/create_admin.php "Nombre" correo@institucion.mx
+
+# cada deploy
+sh deploy/deploy.sh                 # git pull -> migraciones -> up -d -> verificacion
+sh deploy/deploy.sh --sin-build
+sh deploy/deploy.sh --solo-estado
+```
+
+`deploy/deploy.sh` combina los tres archivos compose (base + evolution + production) y
+activa `--profile worker`: en producción el worker **debe** correr, porque es lo único
+que envía las campañas autorizadas. No se puede desactivar el profile con
+`profiles: []` en el override: se comprobó con `docker compose config --services` y el
+servicio seguía sin aparecer (campañas autorizadas que nunca se envían).
+
+**Migraciones.** `deploy/migrar.sh` ejecuta `database/*.sql` en orden alfabético y
+registra cuáles aplicó en una tabla `migraciones` (archivo, cuándo, cuántas veces).
+Aprovecha el directorio que el contenedor de la base ya monta y **no** consolida un
+`migrate_prod.sql` aparte: un archivo duplicado puede quedarse atrás y produce
+exactamente la pantalla en blanco ya padecida (código nuevo contra esquema viejo).
+Cada SQL es reejecutable, así que correr el script en cada deploy es seguro y no
+borra datos.
+
+**Requisito duro de esta versión:** `012_intentos_login.sql` debe aplicarse **antes**
+de levantar el código nuevo. El límite de intentos falla cerrado: si la tabla no
+existe, **nadie puede iniciar sesión**. Es deliberado —desactivar el control en
+silencio es la forma habitual de no arreglarlo nunca—, pero hay que saberlo. Usando
+`deploy/deploy.sh` no ocurre, porque migra antes de reiniciar.
+
+**IP del cliente.** `DireccionCliente::resolver()` usa `X-Forwarded-For` **solo** si el
+peer inmediato está en `TRUSTED_PROXY_CIDRS`; si no, ignora la cabecera (contrario y
+cualquiera fingiría su origen). Sin configurarlo, la auditoría y el límite de login
+verán siempre la misma IP. La plantilla de nginx ya envía `X-Real-IP` y
+`X-Forwarded-For`. Hay prueba (`tests/direccion_cliente_test.php`) de la suplantación
+y de los CIDR IPv4/IPv6.
+
+**Nginx del VPS.** Plantilla en `deploy/nginx-vps.conf` (fuera del contenedor). Dos
+trampas por versión: `http2 on;` requiere nginx ≥ 1.25.1 (antes se escribe
+`listen 443 ssl http2;`) y `text/html` no debe listarse en `gzip_types` porque avisa
+duplicado.
+
+**Verificación tras desplegar:**
+
+```bash
+docker compose --profile worker -f docker-compose.yml -f docker-compose.evolution.yml \
+  -f docker-compose.production.yml ps
+docker compose logs --tail 30 app
+curl -sI https://TU-DOMINIO/login.php | grep -i content-security-policy   # debe salir
+curl -s -o /dev/null -w "%{http_code}\n" https://TU-DOMINIO/.env          # debe dar 4xx
+```
+
+**Respaldos.** Nada automático: manuales, antes de cada cambio. El volumen `db_data`
+**nunca** se borra (`docker compose down -v` lo destruye).
+
+```bash
+docker compose exec -T aulasender_db sh -c \
+  'exec mysqldump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --single-transaction \
+   --routines --triggers "$MYSQL_DATABASE"' > backup_$(date +%F).sql
+```
+
+Practicar la restauración: un respaldo que nadie restauró no es un respaldo. Y el dump
+no incluye la sesión de WhatsApp —si se pierde el volumen `evolution_instances` hay
+que volver a escanear el QR.
+
+**Pendiente de decisión (no hecho a propósito).** Tailwind sigue viniendo del CDN.
+Autohospedar ese archivo son 451 KB de compilador JIT en el navegador (más lento en
+un teléfono y Tailwind lo declara no apto para producción); reescribir el CSS a mano
+son 318 clases con variantes responsivas. La vía correcta es generar CSS estático con
+`tailwindcss` en el build, lo que añade una dependencia de desarrollo y un paso de
+compilación: requiere tu aprobacion.
+
 ## Fases de desarrollo
 
 1. **Fundamentos:** Docker/PHP/Nginx/MySQL, PDO, autenticación y auditoría — verificada.

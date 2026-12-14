@@ -1,0 +1,29 @@
+# Lineas de terminal consistentes.
+#
+# Deja de ser estetico en cuanto hay scripts de shell: un deploy/*.sh con CRLF
+# falla en Linux con "bad interpreter" o "\r: command not found", y PHP no lo
+# avisa al escribirlo. El repositorio se trabajo en Windows, donde git suele venir
+# con core.autocrlf=true, y sin este archivo cualquier clon nuevo convierte los LF
+# en CRLF al checkout.
+* text=auto eol=lf
+
+# Binarios: nunca tocarlos.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.zip binary
+
+# Documentos: da igual, pero se fijan para que los diffs no bailen.
+*.md text eol=lf
+*.php text eol=lf
+*.sql text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.conf text eol=lf
+*.ini text eol=lf
+*.csv text eol=lf
