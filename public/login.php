@@ -25,6 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (Auth::intentarLogin($email, $password)) {
             header('Location: /dashboard.php');
             exit;
+        } elseif (Auth::$esperaPendiente > 0) {
+            // Mensaje distinto y honesto: no son credenciales malas, es una espera.
+            $minutos = (int) ceil(Auth::$esperaPendiente / 60);
+            $error = 'Demasiados intentos fallidos. Espera ' . $minutos
+                . ' ' . ($minutos === 1 ? 'minuto' : 'minutos') . ' antes de intentar de nuevo.';
         } else {
             $error = 'Credenciales incorrectas.';
         }

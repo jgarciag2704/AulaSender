@@ -39,10 +39,36 @@ final class Auth
         $_SESSION['_ultima_actividad'] = time();
     }
 
+    /** Segundos de espera que falta tras el ultimo intento rechazado, si aplica. */
+    public static int $esperaPendiente = 0;
+
     public static function intentarLogin(string $email, string $password): bool
     {
+        $ip = isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null;
+        self::$esperaPendiente = 0;
+
+        // Primero el limite: si esta bloqueado, ni se consulta la base de usuarios
+        // (evita trabajo inutil y no revela si el correo existe).
+        $espera = LimiteIntentos::bloqueado($ip, $email);
+        if ($espera !== null) {
+            self::$esperaPendiente = $espera;
+            Auditoria::registrar(null, 'login_bloqueado', 'usuarios', null, [
+                'correo' => mb_substr(LimiteIntentos::claveCorreo($email), 0, 190),
+                'espera_segundos' => $espera,
+            ]);
+            return false;
+        }
+
         $usuario = Usuario::buscarPorEmail($email);
         if (!$usuario || !password_verify($password, $usuario['password_hash'])) {
+            LimiteIntentos::registrarFallo($ip, $email);
+            Auditoria::registrar(
+                $usuario === null ? null : (int) $usuario['id'],
+                'login_fallido',
+                'usuarios',
+                $usuario === null ? null : (int) $usuario['id'],
+                ['correo' => mb_substr(LimiteIntentos::claveCorreo($email), 0, 190)]
+            );
             return false;
         }
 
@@ -50,6 +76,9 @@ final class Auth
         $_SESSION['usuario_id'] = $usuario['id'];
         $_SESSION['usuario_rol'] = $usuario['rol'];
         $_SESSION['usuario_nombre'] = $usuario['nombre'];
+
+        // El acceso legitimo no debe arrastrar los fallos previos del correo.
+        LimiteIntentos::limpiar($email);
 
         Usuario::registrarLogin((int) $usuario['id']);
         Auditoria::registrar((int) $usuario['id'], 'login', 'usuarios', (int) $usuario['id']);
