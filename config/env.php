@@ -10,7 +10,12 @@ declare(strict_types=1);
  */
 function aulasender_load_env(string $path): void
 {
-    if (!is_file($path)) {
+    if (!is_file($path) || !is_readable($path)) {
+        // Sin este segundo guard, un .env montado pero sin permiso de lectura para
+        // www-data hace que file() devuelva false y el foreach de abajo emita un
+        // Warning en CADA peticion (display_errors esta off, asi que solo ensucia
+        // storage/logs hasta llenar el disco). Compose ya inyecta las variables por
+        // env_file:, así que salir aqui es inofensivo: no se pierde configuracion.
         return;
     }
 

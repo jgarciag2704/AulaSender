@@ -596,11 +596,13 @@ puerto. Verificado con `docker compose config`: un solo `host_ip`.
 
 ```bash
 # una sola vez
-cp .env.production.example .env && nano .env      # completar secretos y dominio
-chmod 640 .env && sudo chgrp www-data .env
-docker compose exec app php bin/generate_app_key.php            # pegar en APP_KEY
-docker compose exec app php bin/generate_evolution_secrets.php  # pegar las dos claves
-docker compose exec app php bin/create_admin.php "Nombre" correo@institucion.mx
+sh deploy/crear-env.sh --puerto=3010        # genera secretos con openssl, sin contenedor
+sudo chgrp www-data .env && sudo chmod 640 .env
+
+# despues de que el stack este arriba (deploy.sh)
+docker compose -f docker-compose.yml -f docker-compose.evolution.yml \
+  -f docker-compose.production.yml --profile worker \
+  exec aulasender_app php bin/create_admin.php "Nombre" correo@institucion.mx
 
 # cada deploy
 sh deploy/deploy.sh                 # git pull -> migraciones -> up -d -> verificacion
@@ -642,10 +644,31 @@ duplicado.
 
 **Verificación tras desplegar:**
 
+**Nombres de servicio.** Son `aulasender_app`, `aulasender_db`, `aulasender_web`,
+`aulasender_worker` —no `app` ni `db`. Un `docker compose exec app` no encuentra el
+servicio, no imprime nada y sale con éxito aparente; en el paso de verificación de
+`deploy.sh` eso se traducía en un despliegue «verificado» que nunca verificó nada.
+Si copias comandos de otro proyecto, revisa esto primero.
+
+**Por qué `deploy/crear-env.sh` y no los scripts de `bin/`.** `bin/generate_app_key.php`
+y `bin/generate_evolution_secrets.php` se corren con `docker compose exec`, pero el
+contenedor no arranca sin el `.env` que esos scripts sirven a rellenar: es circular.
+`crear-env.sh` genera los secretos con `openssl` en el host, se niega a sobreescribir un
+`.env` existente y verifica que `APP_KEY` decodifique a los 32 bytes exactos que exige
+`SecretCipher`. Los scripts de `bin/` siguen sirviendo para rotar valores **después** de
+que el stack esté arriba.
+
+**Permisos del `.env`.** La imagen PHP-FPM oficial fija `clear_env = no` en su
+`docker.conf`, así que `env_file:` de Compose sí inyecta las variables al proceso de PHP
+y la aplicación funciona aunque no pueda leer el archivo. Aun así conviene el
+`chgrp www-data`: `config/env.php` también intenta abrirlo, y si no puede cada petición
+deja un aviso en `storage/logs/php-error.log`.
+
 ```bash
 docker compose --profile worker -f docker-compose.yml -f docker-compose.evolution.yml \
   -f docker-compose.production.yml ps
-docker compose logs --tail 30 app
+docker compose --profile worker -f docker-compose.yml -f docker-compose.evolution.yml \
+  -f docker-compose.production.yml logs --tail 30 aulasender_app
 curl -sI https://admisionesudl.garciacore.com/login.php | grep -i content-security-policy   # debe salir
 curl -s -o /dev/null -w "%{http_code}\n" https://admisionesudl.garciacore.com/.env          # debe dar 4xx
 curl -s -o /dev/null -w "%{http_code}\n" https://admisionesudl.garciacore.com/webhook_evolution.php  # 403: no se expone

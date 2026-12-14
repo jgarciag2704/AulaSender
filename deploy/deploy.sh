@@ -30,7 +30,8 @@ estado() {
     $COMPOSE $PERFIL $ARCHIVOS ps
     echo
     echo "== logs recientes de la app =="
-    $COMPOSE $PERFIL $ARCHIVOS logs --tail 12 app 2>&1 | tail -n 12 || true
+    # Ojo: el servicio se llama aulasender_app. Poner "app" no existe y no avisa.
+    $COMPOSE $PERFIL $ARCHIVOS logs --tail 12 aulasender_app 2>&1 | tail -n 12 || true
     echo
     echo "== logs recientes del worker =="
     $COMPOSE $PERFIL $ARCHIVOS logs --tail 12 aulasender_worker 2>&1 | tail -n 12 || true
@@ -114,8 +115,12 @@ $COMPOSE $PERFIL $ARCHIVOS restart aulasender_worker >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------- 5. verificacion
 echo "== 5/5  verificacion =="
-# Se comprueba desde adentro de la red: por HTTP interno, y que las rutas no den 5xx.
-$COMPOSE $PERFIL $ARCHIVOS exec -T app php -r '
+# Se comprueba desde adentro de la red: conexion a la base y que las rutas no den
+# 5xx. Los nombres de servicio son aulasender_app / aulasender_web (no "app"): con
+# el nombre corto el exec falla, no imprime nada y el deploy parece verified cuando
+# nunca se verifico nada.
+CODIGO=0
+VERIF=$($COMPOSE $PERFIL $ARCHIVOS exec -T aulasender_app php -r '
 $bad = 0;
 foreach ([
     "db" => fn() => (new PDO("mysql:host=aulasender_db;dbname=" . getenv("DB_DATABASE") . ";charset=utf8mb4", getenv("DB_USERNAME"), getenv("DB_PASSWORD")))->query("SELECT 1")->fetchColumn(),
@@ -134,7 +139,25 @@ foreach (["/login.php", "/dashboard.php", "/aspirantes.php", "/campanas.php"] as
     echo ($ok ? "  OK   " : "  FALLO ") . $ruta . " -> HTTP " . $codigo . "\n";
 }
 exit($bad === 0 ? 0 : 1);
-' 2>&1 | grep -v 'Using a password' || true
+' 2>&1) || CODIGO=$?
+
+printf '%s\n' "$VERIF" | grep -v 'Using a password' || true
+
+if [ "$CODIGO" -ne 0 ]; then
+    # Se distingue "no se pudo ejecutar la prueba" de "la prueba encontro fallos":
+    # la primera es un problema del deploy, la segunda del servicio.
+    case "$VERIF" in
+        *"FALLO "*)
+            echo "ABORTADO: la verificacion encontro servicios o rutas fallando." >&2
+            ;;
+        *)
+            echo "ABORTADO: la verificacion NO se pudo ejecutar (codigo $CODIGO)." >&2
+            echo "  Si dice \"no such service\", revisa los nombres de servicio con:" >&2
+            echo "  docker compose config --services" >&2
+            ;;
+    esac
+    exit 1
+fi
 
 estado
 
