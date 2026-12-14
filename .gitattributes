@@ -27,3 +27,8 @@
 *.conf text eol=lf
 *.ini text eol=lf
 *.csv text eol=lf
+# Las plantillas de entorno se copian a .env en el servidor. Un .env con CRLF puede
+# inyectar \r dentro de un valor (APP_KEY, contraseñas) y produce fallos que no se
+# explican leyendo el archivo: mejor forzar LF.
+*.example text eol=lf
+.env* text eol=lf
