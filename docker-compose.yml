@@ -2,6 +2,13 @@
 # Evolution, worker y scheduler se agregan en sus fases; no se declaran
 # contenedores ficticios ni comandos que todavía no existen.
 
+# Nombre de proyecto FIJO a proposito. Sin esta linea, Compose usa el nombre de la
+# carpeta contenedora para nombrar redes y volumenes: db_data y app_storage pasarian
+# a llamarse aulasender_db_data o AulaSender_db_data segun donde este clonado. Eso
+# significa que renombrar la carpeta del servidor deja el proyecto arrancando contra
+# volumenes nuevos y vacios, sin ningun error: la base parece perdida.
+name: aulasender
+
 services:
   aulasender_app:
     build:

@@ -551,9 +551,12 @@ lo que PHP hacía antes: si no, las suites darían OK sobre errores reales.
 Dominio de producción: **`admisionesudl.garciacore.com`** — ya está escrito en
 `deploy/nginx-vps.conf`, `.env.production.example` y los comandos de esta sección.
 
-Esquema: un solo VPS con Docker Compose, código clonado en `/var/www/jose/aulasender`,
-nginx público del VPS terminando TLS y haciendo proxy al contenedor. No se desplegan
-imágenes: `git pull` + `docker compose up -d`.
+Esquema: un solo VPS con Docker Compose, código clonado en `/var/www/jose/AulaSender`
+(junto a `/var/www/jose/reservia`), nginx público del VPS terminando TLS y haciendo
+proxy al contenedor. No se despliegan imágenes: `git pull` + `docker compose up -d`.
+El nombre de proyecto está fijado con `name: aulasender` en `docker-compose.yml`, de
+modo que los volúmenes de la base **no dependen del nombre de la carpeta**: mover o
+renombrar el directorio no deja el proyecto con una base vacía.
 
 **Puertos y exposición.** En producción el contenedor web publica `127.0.0.1:3010:80`
 mediante `APP_BIND=127.0.0.1` y `APP_PORT=3010` (3010 para no chocar con los puertos
