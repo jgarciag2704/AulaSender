@@ -1,0 +1,88 @@
+# Fase 1: infraestructura base de AulaSender.
+# Evolution, worker y scheduler se agregan en sus fases; no se declaran
+# contenedores ficticios ni comandos que todavía no existen.
+
+services:
+  aulasender_app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: aulasender_app
+    restart: unless-stopped
+    volumes:
+      - ./:/var/www/html
+      - app_storage:/var/www/html/storage
+    env_file: .env
+    depends_on:
+      aulasender_db:
+        condition: service_healthy
+    networks:
+      - aulasender_net
+
+  aulasender_web:
+    image: nginx:1.27-alpine
+    container_name: aulasender_web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3005}:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - aulasender_app
+    networks:
+      - aulasender_net
+
+  aulasender_db:
+    image: mysql:8.0
+    container_name: aulasender_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-aulasender}
+      MYSQL_USER: ${DB_USERNAME:-aulasender}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?debe-definirse-en-.env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?debe-definirse-en-.env}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mysql --protocol=TCP --host=127.0.0.1
+          --user="$${MYSQL_USER}" --password="$${MYSQL_PASSWORD}"
+          "$${MYSQL_DATABASE}" -e 'SELECT 1 FROM usuarios LIMIT 1' >/dev/null 2>&1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - aulasender_net
+    # No se expone el puerto 3306 al host: acceso solo interno entre contenedores.
+
+  # Worker de campañas (Fase 5). No arranca por defecto:
+  # docker compose --profile worker up -d --build
+  # Puede correr en varios contenedores a la vez; la cola usa SKIP LOCKED.
+  aulasender_worker:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    profiles: ["worker"]
+    command: ["php", "workers/send_worker.php", "--loop"]
+    restart: unless-stopped
+    volumes:
+      - ./:/var/www/html
+      - app_storage:/var/www/html/storage
+    env_file: .env
+    depends_on:
+      aulasender_db:
+        condition: service_healthy
+    networks:
+      - aulasender_net
+
+networks:
+  aulasender_net:
+    driver: bridge
+
+volumes:
+  db_data:
+  app_storage:

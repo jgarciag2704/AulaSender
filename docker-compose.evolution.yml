@@ -1,0 +1,87 @@
+# Evolution API integrada. Se combina con docker-compose.yml:
+# docker compose -f docker-compose.yml -f docker-compose.evolution.yml up -d
+
+services:
+  aulasender_app:
+    environment:
+      EVOLUTION_INTERNAL_API_URL: http://aulasender_evolution:8080
+      EVOLUTION_AUTHENTICATION_API_KEY: ${EVOLUTION_AUTHENTICATION_API_KEY:?define una API Key Evolution en .env}
+
+  aulasender_worker:
+    environment:
+      EVOLUTION_INTERNAL_API_URL: http://aulasender_evolution:8080
+      EVOLUTION_AUTHENTICATION_API_KEY: ${EVOLUTION_AUTHENTICATION_API_KEY:?define una API Key Evolution en .env}
+
+  aulasender_evolution:
+    image: evoapicloud/evolution-api:v2.3.8@sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3
+    restart: unless-stopped
+    depends_on:
+      aulasender_evolution_db:
+        condition: service_healthy
+      aulasender_evolution_redis:
+        condition: service_healthy
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: 8080
+      SERVER_URL: http://aulasender_evolution:8080
+      DEL_INSTANCE: "false"
+      TELEMETRY: "false"
+      AUTHENTICATION_API_KEY: ${EVOLUTION_AUTHENTICATION_API_KEY:?define una API Key Evolution en .env}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${EVOLUTION_POSTGRES_USER:-evolution}:${EVOLUTION_POSTGRES_PASSWORD:?define EVOLUTION_POSTGRES_PASSWORD en .env}@aulasender_evolution_db:5432/${EVOLUTION_POSTGRES_DATABASE:-evolution}?schema=public
+      DATABASE_CONNECTION_CLIENT_NAME: aulasender
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://aulasender_evolution_redis:6379/1
+      CACHE_REDIS_PREFIX_KEY: aulasender
+      CACHE_REDIS_SAVE_INSTANCES: "false"
+      CACHE_LOCAL_ENABLED: "false"
+    expose:
+      - "8080"
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks:
+      - aulasender_net
+
+  aulasender_evolution_db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${EVOLUTION_POSTGRES_DATABASE:-evolution}
+      POSTGRES_USER: ${EVOLUTION_POSTGRES_USER:-evolution}
+      POSTGRES_PASSWORD: ${EVOLUTION_POSTGRES_PASSWORD:?define EVOLUTION_POSTGRES_PASSWORD en .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - evolution_db_data:/var/lib/postgresql/data
+    networks:
+      - aulasender_net
+
+  aulasender_evolution_redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - evolution_redis_data:/data
+    networks:
+      - aulasender_net
+
+volumes:
+  evolution_instances:
+  evolution_db_data:
+  evolution_redis_data:

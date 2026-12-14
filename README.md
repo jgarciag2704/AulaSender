@@ -1,0 +1,458 @@
+# AulaSender
+
+Plataforma web independiente para administrar campañas institucionales por
+WhatsApp, orientada al seguimiento de solicitudes de fichas escolares. El MVP
+se limita a contactos, importaciones, campañas, envíos y auditoría; no es un
+CRM escolar.
+
+**Estado:** Fases 1-6 implementadas y probadas en Docker. Fase 5 verificada
+también con un **envío real controlado** (2026-11-23) al propio número
+vinculado: campaña autorizada → worker Docker → WhatsApp entregado y
+`message_id` registrado. La modalidad externa de Evolution sigue sin probarse.
+Consulta [ESTADO_PROYECTO.md](ESTADO_PROYECTO.md) para el alcance exacto de
+las pruebas y lo que sigue pendiente.
+
+## Alcance y arquitectura
+
+- PHP 8.2, MVC propio, PDO y MySQL 8.
+- Nginx sirve `public/`; PHP-FPM ejecuta la aplicación.
+- MySQL no publica un puerto al host.
+- `db_data` conserva la base de datos y `app_storage` conserva sesiones,
+  archivos y logs.
+- AulaSender usa su propia base MySQL persistente. Contactos e importaciones
+  CSV/XLSX están implementados en Fase 2: los archivos solo cargan datos a esa
+  base; no se necesita una base escolar externa.
+- Evolution API cuenta con configuración integrada/externa, gestión de
+  instancia y webhooks. Campañas (Fase 4), cola MySQL con worker de envíos
+  (Fase 5) y dashboard e historial (Fase 6) están implementados.
+
+Fuera de alcance: inscripciones, pagos, gestión académica, chatbot,
+respuestas automáticas, IA conversacional y múltiples números simultáneos.
+
+## Requisitos
+
+- Docker Desktop con Docker Compose v2.
+- Puerto `3005` disponible (o un `APP_PORT` distinto).
+
+## Arranque
+
+En PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Define valores propios para `DB_PASSWORD` y `DB_ROOT_PASSWORD`; no dejes los
+campos requeridos vacíos.
+
+```powershell
+docker compose up -d --build
+docker compose ps
+docker compose exec aulasender_app php bin/create_admin.php "Tu Nombre" admin@tuescuela.edu
+```
+
+El comando solicita la contraseña en la terminal. Después abre
+`http://localhost:3005`. Para detener el stack sin borrar datos:
+
+```powershell
+docker compose down
+```
+
+Si no recuerdas la contraseña del administrador, restablécela sin escribirla
+en el comando:
+
+```powershell
+docker compose exec aulasender_app php bin/reset_admin_password.php admin@tuescuela.edu
+```
+
+La entrada no muestra caracteres mientras escribes; pulsa Enter al terminar.
+
+Prueba local de CSRF y vencimiento de sesión:
+
+```powershell
+php tests/auth_session_test.php
+```
+
+Prueba de integración de autenticación contra la base de datos inicializada:
+
+```powershell
+docker compose exec aulasender_app php tests/auth_integration_test.php
+```
+
+Pruebas de Fase 2 (normalización, contactos/exclusiones y CSV/XLSX):
+
+```powershell
+docker compose exec aulasender_app php tests/phone_normalizer_test.php
+docker compose exec aulasender_app php tests/contactos_integration_test.php
+docker compose exec aulasender_app php tests/importador_contactos_test.php
+```
+
+El Compose base levanta `aulasender_db`, `aulasender_app` (PHP-FPM) y
+`aulasender_web` (Nginx). El worker de envíos se añade con
+`--profile worker` (ver Fase 5); el scheduler programático aún no existe. La
+Evolution integrada se agrega mediante el Compose de Fase 3 descrito abajo.
+
+## Contactos e importaciones (Fase 2 verificada)
+
+Abre `http://localhost:3005/contactos.php` para administrar contactos o
+`/importaciones.php` para cargar archivos. Cada contacto admite **Editar**,
+**Excluir** (dejar de enviarle, conservando el registro) y **Eliminar**
+(borrarlo de la lista con confirmación; los envíos ya realizados en el
+historial conservan su copia del nombre y teléfono). Formatos aceptados:
+**CSV o XLSX**
+con una fila de encabezados; máximo 10 MB, 10,000 filas y 50 columnas; usa la
+primera hoja del libro y detecta el delimitador CSV (`,` `;` tabulación `|`).
+Los teléfonos se normalizan a E.164 (espacios, paréntesis o guiones no
+importan). Los duplicados se omiten salvo confirmación explícita de
+conservarlos separados; las exclusiones persistentes se respetan y nunca se
+fusionan ni eliminan contactos.
+
+En `/importaciones.php` hay un botón **«Descargar archivo de ejemplo»**
+(`/plantilla_importacion.php`, requiere sesión) que entrega
+`plantilla_contactos.csv` con BOM UTF-8 y las columnas reconocidas:
+`nombre`* y `telefono`* obligatorios; `matricula`, `carrera` y `periodo`
+opcionales. También acepta alias comunes (celular, whatsapp, alumno, ciclo,
+programa…) sin distinguir acentos ni mayúsculas; si la columna no se detecta
+sola, se asigna a mano en el paso 2. El mismo archivo base vive en el
+repositorio: [`ejemplos/importacion_contactos.csv`](ejemplos/importacion_contactos.csv).
+
+La base de datos de la aplicación es MySQL y persiste en el volumen Docker
+`db_data`. El CSV/XLSX es únicamente una fuente de carga hacia las tablas
+internas de contactos e importaciones. No se requiere ni se configura una base
+escolar externa; esa integración solo se añadirá si posteriormente existe esa
+necesidad y se conocen sus datos técnicos.
+
+## Evolution API (Fase 3)
+
+La integración se implementó para Evolution API 2.3.8. La pila integrada usa
+PostgreSQL y Redis propios de Evolution, separados de MySQL de AulaSender, y
+almacena sus datos en volúmenes persistentes. Los puertos de Evolution y sus
+dependencias no se publican al host.
+
+### Modalidad A: Evolution integrada en Docker
+
+1. Genera secretos localmente; estos comandos solo imprimen valores y no
+   modifican archivos. `APP_KEY` se genera desde el contenedor de la aplicación
+   y se necesita tanto para el modo integrado como para el externo:
+
+   ```powershell
+   docker compose exec aulasender_app php bin/generate_app_key.php
+   docker compose exec aulasender_app php bin/generate_evolution_secrets.php
+   ```
+
+2. Copia los valores generados a `.env` como `APP_KEY`,
+   `EVOLUTION_AUTHENTICATION_API_KEY` y `EVOLUTION_POSTGRES_PASSWORD`.
+   Conserva `.env` fuera del repositorio. Usa secretos nuevos y propios.
+3. Levanta la modalidad integrada:
+
+   ```powershell
+   docker compose -f docker-compose.yml -f docker-compose.evolution.yml up -d --build
+   ```
+
+4. Entra al panel como administrador en
+   `http://localhost:3005/evolution.php`, selecciona **Evolution integrada en
+   Docker**, guarda el nombre de instancia y usa **Probar API** o **Crear
+   instancia**.
+
+El endpoint autenticado de listado de instancias respondió HTTP 200 durante
+una prueba local de la pila 2.3.8. Después se vinculó la instancia `aulasender`;
+Evolution confirmó el estado `open` y aceptó la configuración del webhook.
+La modalidad externa aún no se ha probado con una instancia autorizada.
+
+### Modalidad B: Evolution externa
+
+Levanta solo el Compose base. En `http://localhost:3005/evolution.php`, como
+administrador, selecciona **Evolution externa**, introduce la URL alcanzable
+desde el contenedor `aulasender_app`, la API Key y el nombre de instancia, y
+guarda. La URL debe ser HTTPS en producción. La API Key se cifra con `APP_KEY`,
+no se muestra de nuevo ni se envía al navegador.
+
+La opción `docker-compose.external-evolution.yml` no instala ni configura una
+instancia externa; el modo externo se establece desde el panel.
+
+Pruebas automatizadas de Fase 3:
+
+```powershell
+docker compose exec aulasender_app php tests/evolution_api_client_test.php
+docker compose exec aulasender_app php tests/evolution_settings_integration_test.php
+docker compose exec aulasender_app php tests/evolution_controller_integration_test.php
+```
+
+### Migración y límites
+
+Los SQL de `database/` se ejecutan automáticamente solo al inicializar un
+volumen MySQL vacío. Para una instalación existente, aplica
+`database/004_fase3_evolution.sql` una vez antes de usar el panel:
+
+```powershell
+Get-Content .\database\004_fase3_evolution.sql | docker compose exec -T aulasender_db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+Los webhooks aceptados se autentican mediante un encabezado secreto y se
+registran de forma idempotente. El panel gestiona conexión y QR. La gestión de
+campañas (borrador, variables, destinatarios y autorización) se implementó en
+la Fase 4; el envío de mensajes sigue sin existir y corresponderá al worker de
+la Fase 5. No se ha probado una instancia externa.
+
+## Campañas (Fase 4)
+
+Entra como administrador u operador a `http://localhost:3005/campanas.php`.
+El ciclo de una campaña es:
+
+1. **Borrador:** nombre y mensaje con variables `{{nombre}}`,
+   `{{matricula}}`, `{{carrera}}` y `{{periodo}}` (máximo 4000 caracteres).
+   Se rechazan variables desconocidas o mal escritas.
+2. **Preparar destinatarios:** aplica los filtros (nombre contiene, carrera
+   exacta, periodo exacto, solo con matrícula), respeta las exclusiones,
+   deduplica teléfonos iguales y materializa cada mensaje ya renderizado en
+   `campana_destinatarios`. La campaña pasa a *en revisión* con sus conteos.
+3. **Autorización explícita:** solo un administrador, con casilla de
+   confirmación y nota opcional, puede dejar la campaña como *autorizada*.
+   Cada acción queda registrada en auditoría.
+4. **Cancelación/eliminación:** una campaña puede cancelarse en cualquier
+   momento; los destinos pendientes quedan `omitido` y los ya iniciados
+   registran su resultado. Solo se eliminan borradores y canceladas.
+
+**No se ha ejecutado ningún envío real.** `campana_destinatarios` funciona como
+cola MySQL para el worker de la Fase 5 (estados `pendiente/en_proceso/enviado/
+fallido/omitido` con contadores de intentos, bloqueo y sello de envío).
+
+Para una instalación existente, aplica la migración aditiva una vez:
+
+```powershell
+Get-Content .\database\005_fase4_campanas.sql | docker compose exec -T aulasender_db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+Pruebas automatizadas de Fase 4:
+
+```powershell
+docker compose exec aulasender_app php tests/variables_mensaje_test.php
+docker compose exec aulasender_app php tests/campanas_integration_test.php
+```
+
+## Worker de envíos (Fase 5)
+
+La cola vive en `campana_destinatarios`. El worker (`workers/send_worker.php`)
+solo procesa campañas **autorizadas**; reclama destinos con
+`SELECT … FOR UPDATE OF d SKIP LOCKED` (MySQL 8), de modo que pueden correr
+varios workers sin duplicar envíos. Por destino registra: intento, resultado
+(`enviado` / `fallido` / `omitido`), identificador del mensaje devuelto por
+Evolution, y marca `incierto` cuando el resultado no se pudo confirmar — esos
+**nunca se reenvían automáticamente** para no duplicar mensajes; quedan a
+revisión manual.
+
+Reglas de seguridad implementadas:
+
+- Ningún envío sin campaña en estado `autorizada` (autorización explícita de
+  un administrador).
+- El worker verifica que la instancia esté `open` antes de enviar (caché de 30 s).
+- Ritmo de envío: `WORKER_SEND_DELAY_SECONDS` (≥5 s recomendado; respetar las
+  políticas de WhatsApp, no reducir para evadir límites).
+- Reintentos solo para rechazos explícitos de límite de tasa (HTTP 429).
+- Cancelar/pausar una campaña en envío detiene nuevos reclamos; lo ya enviado
+  no se retira.
+
+Ejecución manual (una pasada sobre lo pendiente):
+
+```powershell
+docker compose exec aulasender_app php workers/send_worker.php
+```
+
+Worker permanente en Docker (no arranca por defecto; perfil `worker`):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.evolution.yml --profile worker up -d --build
+docker compose logs -f aulasender_worker
+```
+
+Opciones CLI: `--loop`, `--lote=N`, `--campana=ID`, `--max-reintentos=N`,
+`--abandono-segundos=N`, `--delay-segundos=N`, `--poll-ms=N` y
+`--simular=ok|reintentable|permanente|incierto|crash` (prueba sin contactar
+Evolution ni WhatsApp).
+
+Para una instalación existente, aplica la migración de la cola una vez:
+
+```powershell
+Get-Content .\database\006_fase5_cola.sql | docker compose exec -T aulasender_db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+Pruebas automatizadas de Fase 5 (usan `--simular`; no envían mensajes
+reales). **Detén antes el worker del perfil `worker`**: las suites crean
+campañas autorizadas y un worker en marcha reclamaría esos destinos de prueba.
+
+```powershell
+docker compose --profile worker stop aulasender_worker
+docker compose exec aulasender_app php tests/evolution_send_test.php
+docker compose exec aulasender_app php tests/cola_envios_integration_test.php
+docker compose exec aulasender_app php tests/worker_e2e_test.php
+```
+
+**Envío real verificado (2026-11-23):** prueba controlada autorizando una
+campaña de un solo destino con el propio número vinculado; el worker lo envió,
+Evolution confirmó (con `message_id` capturado) y el mensaje fue recibido en
+el teléfono. Nota técnica: Evolution 2.3.8 (Baileys) devuelve el objeto crudo
+de WhatsApp; el cliente acepta el id en `data.key.id`, `key.id` o en lista de
+mensajes. Si un 2xx no confirma el id, el destino queda **incierto** y a
+revisión manual — nunca se reenvía a ciegas (esta ruta se ejercitó en la
+misma prueba antes de ajustar el parser).
+
+## Dashboard e historial (Fase 6)
+
+`http://localhost:3005/dashboard.php` muestra métricas leídas de la base:
+contactos (totales, excluidos, recientes), importaciones de 30 días, campañas
+por estado, mensajes enviados/fallidos/inciertos/pendientes con porcentaje de
+éxito, serie diaria de actividad (14 días), campañas recientes con barra de
+progreso y actividad de auditoría. El estado de la instancia de WhatsApp se
+muestra solo al administrador.
+
+`http://localhost:3005/historial.php` lista cada envío con filtros (campaña,
+estado —incluido el pseudo-estado *incierto*—, rango de fechas de envío y
+búsqueda por contacto/teléfono/campaña), paginación y **exportación CSV**
+(UTF-8 con BOM, hasta 100 000 filas; la exportación queda auditada).
+
+Para una instalación existente, aplica la migración de índices una vez:
+
+```powershell
+Get-Content .\database\007_fase6_dashboard.sql | docker compose exec -T aulasender_db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+Prueba automatizada de Fase 6:
+
+```powershell
+docker compose exec aulasender_app php tests/dashboard_historial_test.php
+```
+
+## Ajustes de marca y colores (solo administrador)
+
+`http://localhost:3005/ajustes.php` permite personalizar el **color de marca**
+de toda la instalación: 7 presets institucionales o selector libre con vista
+previa en vivo, botón para restaurar el tema por defecto (gris pizarra) y
+registro en auditoría. El color tiñe la pestaña activa de la navegación, los
+botones principales y los pasos de las guías mediante variables CSS
+(`app/Services/Marca.php`, tabla `ajustes_app` vía
+`database/008_ajustes.sql` — aplícalo en instalaciones existentes con el mismo
+mando de migración usado para 005/006/007).
+
+La **paleta de estados es fija y semántica** (definida en
+`app/Views/layouts/paleta.php`) para que signifique lo mismo en cualquier
+pantalla: gris = inactivo, ámbar = espera una decisión humana, azul =
+autorizado/en cola, índigo = worker en marcha, verde = terminó bien, rojo =
+falló o se canceló.
+
+**Aclaración de alcance:** el sistema **no es multitenant**. Un despliegue =
+una escuela, una base, un número de WhatsApp. La personalización de color es
+por instalación (la administra su propio administrador), no por tenant.
+
+Prueba automatizada:
+
+```powershell
+docker compose exec aulasender_app php tests/marca_ajustes_test.php
+```
+
+## Aspirantes (Etapa 1)
+
+Captación de personas interesadas en ingresar, digitalizando el formato en papel.
+Vive **separada de los contactos** por una razón concreta: `Campana::preparar()`
+selecciona `FROM contactos` y, sin filtros, la condición base es `1 = 1`; cualquier
+fila añadida ahí entraría automáticamente en las campañas de alumnos.
+
+Rutas (`http://localhost:3005`):
+
+| Ruta | Para qué |
+|---|---|
+| `/aspirantes.php` | Listado con búsqueda (nombre, teléfono, escuela), filtros por estado y carrera, e indicadores |
+| `/aspirante_nuevo.php` | Captura rápida para eventos: nombre, escuela de procedencia, teléfono y carreras de interés |
+| `/aspirante.php?id=N` | Ficha: carreras, historial, cambio de estado, próxima acción y autorización de WhatsApp |
+
+Detalles de comportamiento:
+
+- **Campos:** solo los del formato (nombre*, escuela de procedencia, teléfono*,
+  carreras de interés). Se registran además, automáticos, `creado_en` y `creado_por`.
+  No hay correo, matrícula ni domicilio.
+- **Catálogo:** `carreras` (13 filas sembradas en `database/009_aspirantes_carreras.sql`).
+  El UNIQUE juega con la colación `utf8mb4_unicode_ci`, ya insensible a acentos y
+  mayúsculas. Retirar una carrera en uso está bloqueado por `ON DELETE RESTRICT`.
+- **Teléfonos:** se conservan el original y la forma E.164, con el
+  `TelefonoNormalizer` existente. Un número inválido se rechaza antes de guardar.
+- **Duplicados:** `marca_captura = sha256(nombre plegado + teléfono E.164)`. La
+  coincidencia exacta **advierte y pide confirmación explícita**; compartir teléfono
+  (familias, dos candidatos) **no bloquea** y deja constancia en el historial. El
+  plegado es una tabla fija de acentos, no `iconv()`, porque en Windows produce
+  `Dise~no` y en Linux `Diseno`: la huella tiene que coincidir entre máquinas.
+- **Seguimiento:** `aspirante_actividades` es **append-only** (la aplicación nunca la
+  actualiza ni borra). Los cambios de estado usan verificación optimista
+  (`WHERE id = :id AND estado = :esperado`): si otra persona modificó la ficha
+  mientras tanto, se pide recargar en lugar de pisar el cambio.
+- **Próxima acción:** `proxima_accion_at` solo ordena el filtro «Pendientes de hoy».
+  **No hay recordatorios ni scheduler**: el proyecto no lo tiene y esta etapa no lo
+  agrega.
+- **Consentimiento:** `autorizacion_whatsapp` arranca en `no_autorizado` y **solo**
+  cambia con una acción explícita en la ficha, que guarda fecha, usuario y medio
+  (verbal/escrito/sistema) y exige una nota de evidencia. Ningún estado comercial
+  implica autorización, y en esta etapa ningún aspirante puede entrar en una campaña.
+  Falta la redacción aprobada del aviso de privacidad: el módulo registra el hecho,
+  no lo sustituye.
+
+No se modificó `contactos`, `campanas`, `campana_destinatarios`, `ColaEnvios` ni el
+worker. Migraciones nuevas: `009_aspirantes_carreras.sql` y
+`010_aspirantes_actividades.sql`, aditivas y reejecutables.
+
+**Aplicarlas en una instalación existente.** `docker-entrypoint-initdb.d` solo actúa
+con el volumen `db_data` vacío, así que en una base que ya existe hay que aplicarlas
+a mano. **No uses el mando con `Get-Content ... | docker compose exec -T ...` que
+aparece más arriba para 005/006/007/008**: en Windows PowerShell recodifica la
+entrada y convierte los acentos en `?` (se comprueba con
+`SELECT HEX(LEFT(nombre,6)) FROM carreras WHERE orden=1`; debe dar `44697365C3B16F`,
+no `44697365 3F6F`). Copia el archivo al contenedor:
+
+```powershell
+docker compose cp database\009_aspirantes_carreras.sql aulasender_db:/tmp/009.sql
+docker compose cp database\010_aspirantes_actividades.sql aulasender_db:/tmp/010.sql
+docker compose exec aulasender_db sh -lc 'for f in /tmp/009.sql /tmp/010.sql; do mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --default-character-set=utf8mb4 "$MYSQL_DATABASE" < $f; done'
+```
+
+**Prueba automatizada.** `tests/aspirantes_integration_test.php` escribe y borra
+filas, por lo que **se niega a correr contra la base de desarrollo**: aborta si el
+esquema conectado no está en `ASPIRANTES_TEST_DBS` (por defecto `aulasender_test`).
+Crea antes un esquema aislado dentro del mismo contenedor MySQL:
+
+```powershell
+docker compose exec aulasender_db sh -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS aulasender_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"'
+docker compose cp database/. aulasender_db:/sql
+docker compose exec aulasender_db sh -lc 'for f in /sql/*.sql; do mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --default-character-set=utf8mb4 aulasender_test < $f; done'
+docker compose exec -e DB_DATABASE=aulasender_test aulasender_app php tests/aspirantes_integration_test.php
+```
+
+**Siguiente etapa (no implementada):** conversión de aspirante inscrito a contacto
+(relación 1:1 vía `aspirantes.contacto_id`), campañas con audiencia de aspirantes y
+registro por NFC/QR con punto de captación.
+
+## Fases de desarrollo
+
+1. **Fundamentos:** Docker/PHP/Nginx/MySQL, PDO, autenticación y auditoría — verificada.
+2. **Contactos e importaciones:** CRUD y carga CSV/XLSX a la base interna — verificada.
+3. **Evolution API:** configuración, cliente, instancia, QR y webhooks — integración local y vinculación verificadas; modalidad externa pendiente.
+4. **Campañas:** borradores, variables, destinatarios y autorización explícita — implementada y probada; sin envíos reales.
+5. **Worker:** cola MySQL, bloqueos, estados, reintentos seguros y recuperación — implementado y probado con simulación; envío real pendiente de verificación autorizada.
+6. **Dashboard e historial:** métricas reales, filtros y exportaciones — implementado y probado.
+7. **Pruebas y despliegue:** integración, seguridad, persistencia y documentación operativa.
+8. **Aspirantes (Etapa 1):** catálogo de carreras, captura, seguimiento y consentimiento — implementado y probado. Conversión a contactos, campañas con aspirantes y NFC quedan para las etapas siguientes.
+
+No se avanza a otra fase hasta verificar la actual. Se respetarán las
+exclusiones de destinatarios y las políticas de WhatsApp; no se implementarán
+mecanismos para evadir límites o controles antispam.
+
+## Estructura
+
+```text
+app/          Modelos, servicios, middleware y (en fases futuras) controladores/vistas
+bin/          Herramientas CLI
+config/       Bootstrap, entorno y base de datos
+database/     SQL versionado por fase
+docker/       PHP-FPM, php.ini y Nginx
+public/       Document root
+storage/      Sesiones, logs y archivos persistentes
+tests/        Pruebas
+workers/      Worker CLI de envíos (send_worker.php)
+```

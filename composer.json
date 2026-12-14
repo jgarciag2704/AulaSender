@@ -1,0 +1,20 @@
+{
+    "name": "aulasender/aulasender",
+    "description": "Plataforma de campañas institucionales por WhatsApp (Evolution API)",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "ext-pdo": "*",
+        "ext-json": "*",
+        "giggsey/libphonenumber-for-php": "^9.0",
+        "openspout/openspout": "^4.28"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
