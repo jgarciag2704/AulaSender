@@ -77,9 +77,25 @@ fi
 
 # ---------------------------------------------------------------- 3. migraciones
 echo "== 3/5  migraciones =="
-$COMPOSE $PERFIL $ARCHIVOS up -d db
+# Ojo con el nombre: los servicios de este proyecto se llaman aulasender_db,
+# aulasender_app, etc. (no "db" como en el otro proyecto). Poner "db" aborta aqui
+# mismo porque el script corre con set -e.
+$COMPOSE $PERFIL $ARCHIVOS up -d aulasender_db
+
+# Se espera al healthcheck real en lugar de usar --wait (que exige versiones
+# recientes de Compose): si MySQL no esta listo, migrar.sh fallaria confusamente.
 echo "  esperando a que la base este sana..."
-$COMPOSE $PERFIL $ARCHIVOS up -d --wait db >/dev/null 2>&1 || true
+INTENTOS=0
+until $COMPOSE exec -T aulasender_db sh -c 'mysqladmin ping -h 127.0.0.1 -u"$MYSQL_USER" -p"$MYSQL_PASSWORD"' >/dev/null 2>&1; do
+    INTENTOS=$((INTENTOS + 1))
+    if [ "$INTENTOS" -ge 40 ]; then
+        echo "ABORTADO: la base no respondio en ~2 minutos." >&2
+        exit 1
+    fi
+    sleep 3
+done
+echo "  base sana"
+
 sh deploy/migrar.sh
 
 # ---------------------------------------------------------------- 4. servicios
