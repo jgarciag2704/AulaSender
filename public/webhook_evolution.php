@@ -21,4 +21,8 @@ if (is_file($autoload)) {
     });
 }
 
+// Respuesta en JSON si algo se escapa del controlador: quien llama es Evolution,
+// no una persona, y un HTML de error no podria interpretarlo.
+App\Services\ManejadorErrores::instalar('json');
+
 (new App\Controllers\EvolutionWebhookController())->manejar();

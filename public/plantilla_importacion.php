@@ -16,6 +16,9 @@ if (!is_file($ruta)) {
 }
 
 // BOM UTF-8 para que Excel abra los acentos correctamente al hacer doble clic.
+// Se saca el buffer de la peticion: es una descarga, no debe duplicarse en RAM.
+App\Services\ManejadorErrores::desactivarBuffer();
+
 header('Content-Type: text/csv; charset=UTF-8');
 header('Content-Disposition: attachment; filename="plantilla_contactos.csv"');
 header('Content-Length: ' . (string) (filesize($ruta) + 3));

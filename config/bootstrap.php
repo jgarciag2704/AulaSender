@@ -24,4 +24,8 @@ if (is_file($autoload)) {
 
 date_default_timezone_set('America/Mexico_City');
 
+// Instalado antes de iniciar la sesion: si algo falla al arrancar (incluido
+// session_start), ya hay quien lo registre y muestre algo util.
+\App\Services\ManejadorErrores::instalar();
+
 \App\Services\Auth::iniciarSesionSegura();

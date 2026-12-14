@@ -102,6 +102,9 @@ final class HistorialController
         Auditoria::registrar($usuarioId, 'historial_exportado', 'campana_destinatarios', null, [
             'filtros' => array_filter($filtros, static fn ($v): bool => $v !== null && $v !== ''),
         ]);
+        // Flujo potencialmente grande (hasta 100 000 filas): no debe quedar
+        // retenido en el buffer global de la peticion.
+        \App\Services\ManejadorErrores::desactivarBuffer();
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="historial-envios.csv"');
         $canal = fopen('php://output', 'wb');
