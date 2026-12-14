@@ -558,6 +558,33 @@ El nombre de proyecto está fijado con `name: aulasender` en `docker-compose.yml
 modo que los volúmenes de la base **no dependen del nombre de la carpeta**: mover o
 renombrar el directorio no deja el proyecto con una base vacía.
 
+**Acceso a GitHub desde el servidor.** El clon se hace con un alias de `~/.ssh/config`
+y una *deploy key* de solo lectura del repositorio (el servidor nunca empuja:
+`deploy/deploy.sh` solo hace `git fetch` y `git pull --ff-only`). En este servidor el
+alias debe apuntar a **`ssh.github.com` puerto 443**, no a `github.com:22`: el tráfico
+saliente por 22 está bloqueado y el error resultante (`Connection timed out`) no menciona
+puertos. Los demás proyectos de la máquina ya usan esa forma.
+
+```
+Host github-aulasender-readonly
+    HostName ssh.github.com
+    Port 443
+    User git
+    IdentityFile ~/.ssh/id_ed25519_aulasender
+    IdentitiesOnly yes
+```
+
+`IdentitiesOnly yes` es obligatorio cuando hay varias llaves en `~/.ssh/`: sin él SSH
+prueba de todas en todas, GitHub corta la sesión y el mensaje es
+`Too many authentication failures`, que tampoco dice cuál era el problema.
+
+```bash
+git clone git@github-aulasender-readonly:jgarciag2704/AulaSender.git
+```
+
+El URL del clon lleva la cuenta (`jgarciag2704/`); sin ella GitHub responde
+`repository not found` y parece un problema de permisos.
+
 **Puertos y exposición.** En producción el contenedor web publica `127.0.0.1:3010:80`
 mediante `APP_BIND=127.0.0.1` y `APP_PORT=3010` (3010 para no chocar con los puertos
 de los otros proyectos del servidor). El bind loopback NO se pone en el override de
