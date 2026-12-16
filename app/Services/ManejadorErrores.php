@@ -187,7 +187,7 @@ final class ManejadorErrores
         // error debe seguir siendo legible.
         echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>AulaSender &middot; ' . $titulo . '</title><style>'
+            . '<title>UDL AulaSender &middot; ' . $titulo . '</title><style>'
             . 'body{margin:0;background:#f8fafc;color:#1e293b;font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}'
             . '.caja{max-width:34rem;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;box-shadow:0 1px 2px rgba(0,0,0,.05)}'
             . 'h1{margin:0 0 6px;font-size:19px}p{margin:0 0 16px;color:#475569}'

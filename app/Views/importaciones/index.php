@@ -28,7 +28,8 @@ $pasos = [1 => 'Subir archivo', 2 => 'Asignar columnas', 3 => 'Revisar', 4 => 'T
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Importar contactos</title>
+<title>UDL AulaSender — Importar contactos</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -46,7 +47,7 @@ $pasos = [1 => 'Subir archivo', 2 => 'Asignar columnas', 3 => 'Revisar', 4 => 'T
         <?php if ($numero > 1): ?><li aria-hidden="true" class="mx-2 h-px flex-1 <?= $pasoActual >= $numero ? 'bg-slate-400' : 'bg-slate-200' ?>"></li><?php endif; ?>
         <li class="flex items-center gap-2">
           <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold
-            <?= $pasoActual > $numero ? 'bg-emerald-600 text-white' : ($pasoActual === $numero ? 'bg-acento' : 'bg-slate-200 text-slate-500') ?>">
+            <?= $pasoActual > $numero ? 'bg-[#0b6b38] text-white' : ($pasoActual === $numero ? 'bg-acento' : 'bg-slate-200 text-slate-500') ?>">
             <?= $pasoActual > $numero ? '✓' : $numero ?>
           </span>
           <span class="<?= $pasoActual === $numero ? 'font-semibold text-slate-900' : 'text-slate-500' ?>"><?= $escape($titulo) ?></span>
@@ -58,7 +59,7 @@ $pasos = [1 => 'Subir archivo', 2 => 'Asignar columnas', 3 => 'Revisar', 4 => 'T
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><?= $escape($error) ?></div>
     <?php endif; ?>
     <?php if ($completada && $importacionSeleccionada !== null && $importacionSeleccionada['estado'] === 'completada'): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status">
         ✔ Importación terminada: <?= $escape($importacionSeleccionada['filas_importadas']) ?> contactos agregados.
       </div>
     <?php endif; ?>
@@ -157,7 +158,7 @@ $pasos = [1 => 'Subir archivo', 2 => 'Asignar columnas', 3 => 'Revisar', 4 => 'T
           <!-- Paso 3 -->
           <div class="border-t border-slate-100 pt-4">
             <h3 class="font-medium">3 · Revisar y confirmar</h3>
-            <div class="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+            <div class="mt-3 rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] p-4 text-sm text-[#0b6b38]">
               Si confirmas ahora: se agregarán <strong><?= $escape($analisis['resumen']['listas']) ?> contactos</strong><?php
               if ($analisis['resumen']['duplicadas'] > 0): ?>; <strong><?= $escape($analisis['resumen']['duplicadas']) ?> duplicados se omitirán</strong> salvo que marques la casilla<?php endif; ?><?php
               if ($analisis['resumen']['excluidas'] > 0): ?>; los <?= $escape($analisis['resumen']['excluidas']) ?> números en lista de exclusión quedan bloqueados para campañas<?php endif; ?><?php
@@ -199,7 +200,7 @@ $pasos = [1 => 'Subir archivo', 2 => 'Asignar columnas', 3 => 'Revisar', 4 => 'T
                         <?php elseif ($fila['excluido']): ?>
                           <span class="rounded-full bg-slate-200 px-2 py-1 text-xs text-slate-700">Excluida</span>
                         <?php else: ?>
-                          <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs text-emerald-800">Se agregará</span>
+                          <span class="rounded-full bg-[#0b6b38]/10 px-2 py-1 text-xs text-[#0b6b38]">Se agregará</span>
                         <?php endif; ?>
                       </td>
                       <td class="px-3 py-2">
@@ -236,7 +237,7 @@ $pasos = [1 => 'Subir archivo', 2 => 'Asignar columnas', 3 => 'Revisar', 4 => 'T
                 <?php endif; ?>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <p class="text-sm text-slate-500">Este paso sí guarda los contactos en la base.</p>
-                  <button type="submit" class="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald-600">
+                  <button type="submit" class="rounded-lg bg-[#0b6b38] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#095c30]">
                     ✔ Importar <?= $escape($analisis['resumen']['listas']) ?> contactos
                   </button>
                 </div>

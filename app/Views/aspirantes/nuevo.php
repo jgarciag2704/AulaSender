@@ -10,7 +10,8 @@ $marcadas = array_map('intval', (array) ($valores['carreras'] ?? []));
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Registrar aspirante</title>
+<title>UDL AulaSender — Registrar aspirante</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -18,7 +19,7 @@ $marcadas = array_map('intval', (array) ($valores['carreras'] ?? []));
 
   <main class="mx-auto max-w-xl space-y-5 px-4 py-6 sm:py-8">
     <?php if ($otro ?? false): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status">
         ✔ Guardado. Captura al siguiente aspirante.
       </div>
     <?php endif; ?>

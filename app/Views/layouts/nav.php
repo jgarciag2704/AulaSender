@@ -24,9 +24,15 @@ if (($usuario['rol'] ?? '') === 'administrador') {
 }
 ?>
 <style id="estilos-marca"><?= App\Services\Marca::estilosCss() ?></style>
-<header class="border-b border-slate-200 bg-white">
+<header class="border-b border-[#0b6b38]/10 bg-white/95 backdrop-blur-sm">
   <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3 sm:px-6">
-    <a href="/dashboard.php" class="mr-3 text-base font-semibold text-slate-900">AulaSender</a>
+    <a href="/dashboard.php" class="mr-3 flex items-center gap-3">
+      <img src="/img/udl-logo.png" alt="Universidad de León" class="h-10 w-auto">
+      <span class="hidden leading-tight sm:block">
+        <span class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0b6b38]/80">Universidad de León</span>
+        <span class="block text-sm font-semibold text-slate-800">AulaSender</span>
+      </span>
+    </a>
     <nav class="flex flex-wrap items-center gap-1 text-sm">
       <?php foreach ($enlaces as [$nombre, $href, $rutas]): ?>
         <?php $activo = in_array($rutaActual, $rutas, true); ?>

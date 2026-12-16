@@ -23,7 +23,8 @@ $siguientePaso = [
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Campañas</title>
+<title>UDL AulaSender — Campañas</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -44,7 +45,7 @@ $siguientePaso = [
     <?php if ($error !== null): ?>
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><?= $escape($error) ?></div>
     <?php elseif ($flash ?? null): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><?= $escape($flash) ?></div>
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status"><?= $escape($flash) ?></div>
     <?php endif; ?>
 
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

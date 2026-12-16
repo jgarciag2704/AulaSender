@@ -15,7 +15,8 @@ $hoy = date('Y-m-d');
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Aspirantes</title>
+<title>UDL AulaSender — Aspirantes</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -36,7 +37,7 @@ $hoy = date('Y-m-d');
     </div>
 
     <?php if ($flash ?? null): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status">
         <?= $escape($flash) ?>
       </div>
     <?php endif; ?>
@@ -50,11 +51,11 @@ $hoy = date('Y-m-d');
       <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 class="text-xs uppercase text-slate-500">Por atender hoy</h2>
         <p class="mt-2 text-3xl font-semibold <?= $resumen['pendientes_hoy'] > 0 ? 'text-amber-700' : '' ?>"><?= $numero($resumen['pendientes_hoy']) ?></p>
-        <a href="/aspirantes.php?estado=pendientes_hoy" class="mt-1 block text-xs text-sky-700 underline">Ver la lista de hoy</a>
+        <a href="/aspirantes.php?estado=pendientes_hoy" class="mt-1 block text-xs text-[#0b6b38] underline">Ver la lista de hoy</a>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 class="text-xs uppercase text-slate-500">Autorizados WhatsApp</h2>
-        <p class="mt-2 text-3xl font-semibold text-emerald-700"><?= $numero($resumen['autorizados']) ?></p>
+        <p class="mt-2 text-3xl font-semibold text-[#0b6b38]"><?= $numero($resumen['autorizados']) ?></p>
         <p class="mt-1 text-xs text-slate-500">
           <?= $numero(max(0, $resumen['total'] - $resumen['autorizados'])) ?> sin autorización registrada
         </p>
@@ -177,7 +178,7 @@ $hoy = date('Y-m-d');
                 <td colspan="5" class="px-4 py-10 text-center text-slate-500">
                   <?php if ($busqueda === '' && $estado === '' && $carreraId === null): ?>
                     Todavía no hay aspirantes. Empieza con
-                    <a href="/aspirante_nuevo.php" class="font-medium text-sky-700 underline">registrar el primero</a>.
+                    <a href="/aspirante_nuevo.php" class="font-medium text-[#0b6b38] underline">registrar el primero</a>.
                   <?php else: ?>
                     Ningún aspirante coincide con la búsqueda o los filtros.
                   <?php endif; ?>

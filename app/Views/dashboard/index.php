@@ -41,61 +41,68 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Panel</title>
+<title>UDL AulaSender — Panel</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800">
+<body class="min-h-screen text-slate-800" style="background:linear-gradient(180deg,#ecf8f1 0%,#f7faf8 260px,#f7faf8 100%);">
   <?php require dirname(__DIR__) . '/layouts/nav.php'; ?>
 
   <main class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-semibold">Resumen operativo</h1>
-        <p class="mt-1 text-sm text-slate-500">Métricas leídas de la base de datos; los inciertos requieren revisión manual.</p>
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0b6b38] via-[#128a49] to-[#7ec61a] p-6 text-white shadow-sm">
+      <div class="absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/10"></div>
+      <div class="absolute right-24 -bottom-10 h-32 w-32 rounded-full bg-[#d8f08a]/25"></div>
+      <div class="absolute left-1/2 top-0 h-24 w-24 -translate-x-1/2 rounded-full bg-white/5"></div>
+      <div class="relative flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/80">Universidad de León</p>
+          <h1 class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Panel de comunicación</h1>
+          <p class="mt-2 max-w-2xl text-sm text-white/85">Métricas leídas de la base de datos; los inciertos requieren revisión manual.</p>
+        </div>
+        <?php if ($esAdministrador): ?>
+          <span class="rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+            WhatsApp: <?= $estadoWhatsApp[0] ?><?= ($numeroWa = App\Services\TelefonoNormalizer::paraMostrar($instancia['numero_vinculado'] ?? null)) ? ' · ' . $escape($numeroWa) : '' ?>
+          </span>
+        <?php endif; ?>
       </div>
-      <?php if ($esAdministrador): ?>
-        <span class="rounded-full px-3 py-1 text-xs <?= $estadoWhatsApp[1] ?>">
-          WhatsApp: <?= $estadoWhatsApp[0] ?><?= ($numeroWa = App\Services\TelefonoNormalizer::paraMostrar($instancia['numero_vinculado'] ?? null)) ? ' · ' . $escape($numeroWa) : '' ?>
-        </span>
-      <?php endif; ?>
-    </div>
+    </section>
 
     <!-- Guía rápida: pensada para quien entra por primera vez -->
-    <section class="rounded-xl border <?= ($contactos['total'] === 0 && $campanas['total'] === 0) ? 'border-sky-300 bg-sky-50' : 'border-slate-200 bg-white' ?> p-5 shadow-sm">
-      <h2 class="text-base font-semibold">¿Cómo funciona AulaSender? 4 pasos</h2>
-      <p class="mt-1 text-sm text-slate-500">Así llega un mensaje a los WhatsApp de los alumnos. Nada se envía hasta el paso 4, y solo si un administrador lo autorizó.</p>
+    <section class="rounded-xl border <?= ($contactos['total'] === 0 && $campanas['total'] === 0) ? 'border-[#0b6b38]/35 bg-[#eaf7ee]' : 'border-slate-200 bg-white' ?> p-5 shadow-sm">
+      <div class="flex items-center gap-2"><span class="inline-block h-6 w-1.5 rounded-full bg-[#82d115]"></span><h2 class="text-base font-semibold text-slate-800">¿Cómo funciona AulaSender? · 4 pasos</h2></div>
+      <p class="mt-2 text-sm text-slate-600">Así llega un mensaje a los WhatsApp de los alumnos. Nada se envía hasta el paso 4, y solo si un administrador lo autorizó.</p>
       <ol class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <li class="rounded-lg border border-slate-200 bg-white p-4">
+        <li class="rounded-xl border border-[#0b6b38]/15 bg-gradient-to-br from-white to-[#f3fbf6] p-4 shadow-sm">
           <div class="flex items-center gap-2">
             <span class="flex h-6 w-6 items-center justify-center rounded-full bg-acento text-xs font-semibold text-white">1</span>
             <a href="/importaciones.php" class="font-medium hover:underline">Sube tus contactos</a>
           </div>
           <p class="mt-2 text-xs text-slate-500">Archivo CSV/Excel con nombre y teléfono. Hay un botón para descargar el formato exacto.</p>
         </li>
-        <li class="rounded-lg border border-slate-200 bg-white p-4">
+        <li class="rounded-xl border border-[#0b6b38]/15 bg-gradient-to-br from-white to-[#f3fbf6] p-4 shadow-sm">
           <div class="flex items-center gap-2">
             <span class="flex h-6 w-6 items-center justify-center rounded-full bg-acento text-xs font-semibold text-white">2</span>
             <a href="/campanas.php" class="font-medium hover:underline">Escribe la campaña</a>
           </div>
           <p class="mt-2 text-xs text-slate-500">Un mensaje con variables ({{nombre}}, {{matricula}}…) y filtros por carrera, periodo o matrícula.</p>
         </li>
-        <li class="rounded-lg border border-slate-200 bg-white p-4">
+        <li class="rounded-xl border border-[#0b6b38]/15 bg-gradient-to-br from-white to-[#f3fbf6] p-4 shadow-sm">
           <div class="flex items-center gap-2">
             <span class="flex h-6 w-6 items-center justify-center rounded-full bg-acento text-xs font-semibold text-white">3</span>
             <a href="/campanas.php" class="font-medium hover:underline">Prepara y autoriza</a>
           </div>
           <p class="mt-2 text-xs text-slate-500">«Preparar» arma la lista final; un administrador la autoriza desde la campaña. Ese botón es el semáforo.</p>
         </li>
-        <li class="rounded-lg border border-slate-200 bg-white p-4">
+        <li class="rounded-xl border border-[#0b6b38]/15 bg-gradient-to-br from-white to-[#f3fbf6] p-4 shadow-sm">
           <div class="flex items-center gap-2">
-            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-acento text-xs font-semibold text-white">4</span>
+            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#0b6b38] text-xs font-semibold text-white shadow-sm ring-4 ring-[#0b6b38]/10">4</span>
             <a href="/historial.php" class="font-medium hover:underline">Se envían solos</a>
           </div>
           <p class="mt-2 text-xs text-slate-500">Un proceso automático los manda uno por uno. El resultado, en el historial, filtrable y exportable.</p>
         </li>
       </ol>
       <?php if ($esAdministrador && ($instancia['estado_conexion'] ?? 'close') !== 'open'): ?>
-        <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           ⚠️ Antes de nada: <a href="/evolution.php" class="font-medium underline">vincula el número de WhatsApp</a> (paso 0), sin eso ningún envío puede salir.
         </p>
       <?php endif; ?>
@@ -110,7 +117,7 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
       <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 class="text-xs uppercase text-slate-500">Importaciones (30 días)</h2>
         <p class="mt-2 text-3xl font-semibold"><?= $numero($importaciones['total']) ?></p>
-        <p class="mt-1 text-xs text-slate-500"><?= $numero($importaciones['completadas']) ?> completadas · <?= $numero($importaciones['filas']) ?> filas cargados</p>
+        <p class="mt-1 text-xs text-slate-500"><?= $numero($importaciones['completadas']) ?> completadas · <?= $numero($importaciones['filas']) ?> filas cargadas</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 class="text-xs uppercase text-slate-500">Campañas</h2>
@@ -119,7 +126,7 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 class="text-xs uppercase text-slate-500">Mensajes</h2>
-        <p class="mt-2 text-3xl font-semibold text-emerald-700"><?= $numero($envios['enviados']) ?> <span class="text-sm font-normal text-slate-500">enviados</span></p>
+        <p class="mt-2 text-3xl font-semibold text-[#0b6b38]"><?= $numero($envios['enviados']) ?> <span class="text-sm font-normal text-slate-500">enviados</span></p>
         <p class="mt-1 text-xs text-slate-500">
           <?= $numero($envios['enviados_hoy']) ?> hoy ·
           <?= $numero($envios['pendientes']) ?> pendientes ·
@@ -141,8 +148,8 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
     <?php endif; ?>
 
     <div class="grid gap-6 lg:grid-cols-3">
-      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-        <h2 class="text-base font-semibold">Actividad de envíos — últimos 14 días</h2>
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+        <div class="flex items-center gap-2"><span class="inline-block h-5 w-1.5 rounded-full bg-[#0b6b38]"></span><h2 class="text-base font-semibold text-slate-800">Actividad de envíos · Últimos 14 días</h2></div>
         <div class="mt-4 flex h-40 items-end gap-1">
           <?php foreach ($serie as $dia => $datos): ?>
             <?php
@@ -154,7 +161,7 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
             <div class="group relative flex-1">
               <div class="mx-auto flex w-full flex-col-reverse rounded-t bg-slate-100" style="height:<?= max(2, $alto) ?>px">
                 <?php if ($altoFall > 0): ?><div class="rounded-t bg-red-400" style="height:<?= $altoFall ?>px"></div><?php endif; ?>
-                <?php if ($altoOk > 0): ?><div class="rounded-t bg-emerald-500" style="height:<?= $altoOk ?>px"></div><?php endif; ?>
+                <?php if ($altoOk > 0): ?><div class="rounded-t bg-[#0b6b38]" style="height:<?= $altoOk ?>px"></div><?php endif; ?>
               </div>
               <p class="mt-1 hidden whitespace-nowrap text-center text-[10px] text-slate-600 group-hover:block">
                 <?= $escape(date('d/m', strtotime($dia))) ?>: <?= $datos['enviados'] ?> ok · <?= $datos['fallidos'] ?> fall
@@ -165,8 +172,8 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
         <p class="mt-2 text-xs text-slate-500">Verde: enviados · Rojo: fallidos. Escala relativa al día con más actividad (<?= $numero($maxSerie) ?>).</p>
       </section>
 
-      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 class="text-base font-semibold">Campañas por estado</h2>
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center gap-2"><span class="inline-block h-5 w-1.5 rounded-full bg-[#82d115]"></span><h2 class="text-base font-semibold text-slate-800">Campañas por estado</h2></div>
         <ul class="mt-3 space-y-2 text-sm">
           <?php foreach ($etiquetasEstado as $estado => $etiqueta): ?>
             <li class="flex items-center justify-between">
@@ -179,8 +186,8 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">
-      <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <h2 class="border-b border-slate-200 px-5 py-4 text-base font-semibold">Campañas recientes</h2>
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center gap-2 border-b border-slate-200 px-5 py-4"><span class="inline-block h-5 w-1.5 rounded-full bg-[#0b6b38]"></span><h2 class="text-base font-semibold text-slate-800">Campañas recientes</h2></div>
         <ul class="divide-y divide-slate-100 text-sm">
           <?php foreach ($campanasRecientes as $campana): ?>
             <li class="px-5 py-3">
@@ -190,7 +197,7 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
               </div>
               <?php $total = max(1, (int) $campana['total_destinatarios']); ?>
               <div class="mt-2 h-2 w-full overflow-hidden rounded bg-slate-100">
-                <div class="h-full bg-emerald-500" style="width:<?= min(100, (int) round((int) $campana['enviados'] / $total * 100)) ?>%"></div>
+                <div class="h-full bg-[#0b6b38]" style="width:<?= min(100, (int) round((int) $campana['enviados'] / $total * 100)) ?>%"></div>
               </div>
               <p class="mt-1 text-xs text-slate-500">
                 <?= $numero($campana['enviados']) ?>/<?= $numero($campana['total_destinatarios']) ?> enviados
@@ -200,13 +207,13 @@ $estadoWhatsApp = $paleta['whatsapp'][$instancia['estado_conexion'] ?? 'close'] 
             </li>
           <?php endforeach; ?>
           <?php if ($campanasRecientes === []): ?>
-            <li class="px-5 py-8 text-center text-slate-500">Aún no hay campañas. <a class="underline" href="/campanas.php">Crear la primera</a></li>
+            <li class="px-5 py-8 text-center text-slate-500">Aún no hay campañas. <a class="underline text-[#0b6b38] font-medium" href="/campanas.php">Crear la primera</a></li>
           <?php endif; ?>
         </ul>
       </section>
 
-      <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <h2 class="border-b border-slate-200 px-5 py-4 text-base font-semibold">Actividad reciente</h2>
+      <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center gap-2 border-b border-slate-200 px-5 py-4"><span class="inline-block h-5 w-1.5 rounded-full bg-[#82d115]"></span><h2 class="text-base font-semibold text-slate-800">Actividad reciente</h2></div>
         <ul class="divide-y divide-slate-100 text-sm">
           <?php foreach ($actividad as $evento): ?>
             <li class="flex items-center justify-between gap-3 px-5 py-3">

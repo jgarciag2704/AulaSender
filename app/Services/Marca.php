@@ -7,23 +7,31 @@ namespace App\Services;
 use App\Models\Ajuste;
 
 /**
- * Marca del despliegue: color de acento usado en botones principales,
- * navegación y pasos. No es multitenant — aplica a toda la instancia.
+ * Marca del despliegue: identidad visual (UDL por defecto) y color de acento
+ * usado en botones principales, navegación y pasos. No es multitenant: aplica a
+ * toda la instancia.
  */
 final class Marca
 {
     public const CLAVE = 'color_acento';
-    public const POR_DEFECTO = '#0f172a'; // slate-900 (apariencia original)
+    // Verde institucional UDL (texto "UNIVERSIDAD DE LEON").
+    public const POR_DEFECTO = '#0b6b38';
+    // Verde lima del isotipo (libro). Se usa como acento secundario en la UI.
+    public const LIMA = '#82d115';
+
+    public const NOMBRE = 'Universidad de León';
+    public const NOMBRE_CORTO = 'UDL';
+    public const SISTEMA = 'AulaSender';
+    public const LOGO = '/img/udl-logo.png';
 
     /** Opciones razonables para identidad escolar (nombre, hex). */
     public const PRESETS = [
-        'Pizarra (por defecto)' => self::POR_DEFECTO,
-        'Azul institucional' => '#1d4ed8',
-        'Verde plantel' => '#047857',
-        'Petróleo' => '#0e7490',
-        'Vino escolar' => '#9f1239',
-        'Morado' => '#6d28d9',
-        'Mostaza' => '#a16207',
+        'Verde UDL (por defecto)' => self::POR_DEFECTO,
+        'Verde lima UDL' => '#5ea310',
+        'Verde oscuro UDL' => '#084b28',
+        'Verde oliva UDL' => '#4f7a0a',
+        'Verde menta UDL' => '#2f8f63',
+        'Pizarra UDL' => '#1f3329',
     ];
 
     public static function acento(): string
@@ -74,11 +82,14 @@ final class Marca
     public static function estilosCss(?string $acento = null): string
     {
         $acento = $acento ?? self::acento();
-        return ':root{--acento:' . $acento . ';--acento-oscuro:' . self::oscurecer($acento) . ';--acento-suave:' . self::aclarar($acento) . ';}'
+        return ':root{--acento:' . $acento . ';--acento-oscuro:' . self::oscurecer($acento) . ';--acento-suave:' . self::aclarar($acento) . ';--lima:' . self::LIMA . ';}'
             . '.bg-acento{background-color:var(--acento);color:#fff;}'
             . '.hover-acento:hover{background-color:var(--acento-oscuro);}'
             . '.bg-acento-suave{background-color:var(--acento-suave);}'
-            . '.text-acento{color:var(--acento);}';
+            . '.text-acento{color:var(--acento);}'
+            . '.border-acento{border-color:var(--acento);}'
+            . '.ring-acento:focus{--tw-ring-color:var(--acento);outline-color:var(--acento);}'
+            . 'a.link-acento{color:var(--acento);text-decoration:underline;text-underline-offset:2px;}';
     }
 
     /** @return array{0:int,1:int,2:int} */

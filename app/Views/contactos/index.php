@@ -10,7 +10,8 @@ $query = http_build_query(['buscar' => $busqueda, 'estado' => $filtro]);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Contactos</title>
+<title>UDL AulaSender — Contactos</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -43,7 +44,7 @@ $query = http_build_query(['buscar' => $busqueda, 'estado' => $filtro]);
     <?php elseif ($eliminado): ?>
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">Contacto eliminado de la lista. Si el número sigue excluido, no se volverá a cargar en importaciones.</div>
     <?php elseif ($guardado): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">Cambios guardados.</div>
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status">Cambios guardados.</div>
     <?php endif; ?>
 
     <section id="agregar" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -117,7 +118,7 @@ $query = http_build_query(['buscar' => $busqueda, 'estado' => $filtro]);
                   <?php if ((int) $contacto['excluido'] === 1): ?>
                     <span class="rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-800">Excluido</span>
                   <?php else: ?>
-                    <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs text-emerald-800">Disponible</span>
+                    <span class="rounded-full bg-[#0b6b38]/10 px-2 py-1 text-xs text-[#0b6b38]">Disponible</span>
                   <?php endif; ?>
                 </td>
                 <td class="space-y-2 px-4 py-3">
@@ -127,7 +128,7 @@ $query = http_build_query(['buscar' => $busqueda, 'estado' => $filtro]);
                       <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
                       <input type="hidden" name="accion" value="reactivar">
                       <input type="hidden" name="id" value="<?= $escape($contacto['id']) ?>">
-                      <button class="text-sm text-emerald-800 underline" type="submit">Quitar exclusión</button>
+                      <button class="text-sm text-[#0b6b38] underline" type="submit">Quitar exclusión</button>
                     </form>
                   <?php else: ?>
                     <form method="post" class="flex gap-1">
@@ -152,9 +153,9 @@ $query = http_build_query(['buscar' => $busqueda, 'estado' => $filtro]);
                 <td colspan="6" class="px-4 py-10 text-center text-slate-500">
                   <?php if ($busqueda === '' && $filtro === 'todos'): ?>
                     Todavía no hay contactos. La forma más rápida de llenar la lista es
-                    <a href="/importaciones.php" class="font-medium text-sky-700 underline">importar un archivo CSV/Excel</a>
+                    <a href="/importaciones.php" class="font-medium text-[#0b6b38] underline">importar un archivo CSV/Excel</a>
                     (arriba puedes descargar el formato de ejemplo); también puedes
-                    <a href="/contactos.php#agregar" class="font-medium text-sky-700 underline">agregar uno manualmente</a>.
+                    <a href="/contactos.php#agregar" class="font-medium text-[#0b6b38] underline">agregar uno manualmente</a>.
                   <?php else: ?>
                     No hay contactos para mostrar con esta búsqueda o filtro.
                   <?php endif; ?>

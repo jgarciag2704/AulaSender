@@ -6,38 +6,40 @@ declare(strict_types=1);
  * Paleta semántica única del sistema. Regla de lectura de color:
  *  gris    = inactivo / pendiente de empezar
  *  ámbar   = espera una decisión humana (revisar, autorizar, corregir)
- *  azul    = aprobado / en cola (todo listo, nada enviado aún)
- *  índigo  = proceso automático en marcha (worker)
- *  verde   = terminó bien
+ *  verde   = aprobado / en cola (todo listo, nada enviado aún)
+ *  lima    = proceso automático en marcha (worker)
+ *  verde UDL = terminó bien
  *  rojo    = terminó mal o se canceló
- * Incluir desde una vista: $paleta = require __DIR__ . '/paleta.php';
+ *
+ * Los tonos "bien / activo / en cola" usan la paleta institucional UDL
+ * (#0B6B38 verde, #82D115 lima). Ámbar y rojo se conservan por semántica.
  */
 return [
     'campanas' => [
         'borrador' => ['Borrador', 'bg-slate-100 text-slate-600'],
         'en_revision' => ['En revisión', 'bg-amber-100 text-amber-800'],
-        'autorizada' => ['Autorizada · en cola', 'bg-sky-100 text-sky-800'],
-        'en_envio' => ['En envío', 'bg-indigo-100 text-indigo-800'],
+        'autorizada' => ['Autorizada · en cola', 'bg-[#eaf7ee] text-[#0b6b38]'],
+        'en_envio' => ['En envío', 'bg-[#f3fbe8] text-[#3f7a0a]'],
         'pausada' => ['Pausada', 'bg-orange-100 text-orange-800'],
-        'completada' => ['Completada', 'bg-emerald-100 text-emerald-800'],
+        'completada' => ['Completada', 'bg-[#0b6b38]/10 text-[#0b6b38]'],
         'cancelada' => ['Cancelada', 'bg-red-100 text-red-700'],
     ],
     'destinos' => [
         'pendiente' => ['Pendiente', 'bg-slate-100 text-slate-600'],
-        'en_proceso' => ['Enviando…', 'bg-indigo-100 text-indigo-800'],
-        'enviado' => ['Enviado ✔', 'bg-emerald-100 text-emerald-800'],
+        'en_proceso' => ['Enviando…', 'bg-[#f3fbe8] text-[#3f7a0a]'],
+        'enviado' => ['Enviado ✓', 'bg-[#0b6b38]/10 text-[#0b6b38]'],
         'fallido' => ['Fallido', 'bg-red-100 text-red-700'],
         'incierto' => ['Incierto · revisar', 'bg-amber-100 text-amber-800'],
         'omitido' => ['Omitido', 'bg-slate-100 text-slate-500'],
     ],
     'importaciones' => [
         'subida' => ['Pendiente de mapeo', 'bg-amber-100 text-amber-800'],
-        'previsualizada' => ['Vista previa', 'bg-sky-100 text-sky-800'],
-        'completada' => ['Completada', 'bg-emerald-100 text-emerald-800'],
+        'previsualizada' => ['Vista previa', 'bg-[#eaf7ee] text-[#0b6b38]'],
+        'completada' => ['Completada', 'bg-[#0b6b38]/10 text-[#0b6b38]'],
         'fallida' => ['Fallida', 'bg-red-100 text-red-700'],
     ],
     'whatsapp' => [
-        'open' => ['Conectado', 'bg-emerald-100 text-emerald-800'],
+        'open' => ['Conectado', 'bg-[#0b6b38]/10 text-[#0b6b38]'],
         'connecting' => ['Conectando', 'bg-amber-100 text-amber-800'],
         'close' => ['Desconectado', 'bg-slate-100 text-slate-600'],
         'error' => ['Error de conexión', 'bg-red-100 text-red-700'],
@@ -48,17 +50,17 @@ return [
     // del aspirante es un resultado legítimo, no un fallo del proceso.
     'aspirantes' => [
         'nuevo' => ['Nuevo', 'bg-slate-100 text-slate-600'],
-        'contactado' => ['Contactado', 'bg-sky-100 text-sky-800'],
-        'interesado' => ['Interesado', 'bg-teal-100 text-teal-800'],
+        'contactado' => ['Contactado', 'bg-[#eaf7ee] text-[#0b6b38]'],
+        'interesado' => ['Interesado', 'bg-[#f3fbe8] text-[#3f7a0a]'],
         'pendiente_seguimiento' => ['Pendiente de seguimiento', 'bg-amber-100 text-amber-800'],
-        'inscrito' => ['Inscrito', 'bg-emerald-100 text-emerald-800'],
+        'inscrito' => ['Inscrito', 'bg-[#0b6b38]/10 text-[#0b6b38]'],
         'no_interesado' => ['No interesado', 'bg-slate-200 text-slate-600'],
     ],
     // El consentimiento de WhatsApp tiene su propio semáforo: no debe confundirse
     // con el estado comercial del aspirante.
     'aspirantes_autorizacion' => [
         'no_autorizado' => ['Sin autorización de WhatsApp', 'bg-slate-100 text-slate-600'],
-        'autorizado' => ['Autorizado para WhatsApp', 'bg-emerald-100 text-emerald-800'],
+        'autorizado' => ['Autorizado para WhatsApp', 'bg-[#0b6b38]/10 text-[#0b6b38]'],
         'revocada' => ['Autorización revocada', 'bg-red-100 text-red-700'],
     ],
 ];

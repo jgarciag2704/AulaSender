@@ -9,7 +9,8 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Ajustes</title>
+<title>UDL AulaSender — Ajustes</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -24,15 +25,14 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
     <?php if ($error !== null): ?>
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><?= $escape($error) ?></div>
     <?php elseif ($mensaje !== null): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><?= $escape($mensaje) ?></div>
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status"><?= $escape($mensaje) ?></div>
     <?php endif; ?>
 
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 class="font-semibold">Color de marca</h2>
       <p class="mt-1 text-sm text-slate-500">
         Tiñe los botones principales, la pestaña activa de la navegación y los pasos de las guías.
-        Los colores de estados (verde = enviado, ámbar = espera, rojo = falla) son fijos a propósito:
-        deben significar lo mismo en cualquier escuela.
+        Los estados usan los tonos institucionales UDL (verde = completado/conectado, lima = en proceso, ámbar = espera decisión, rojo = error).
       </p>
 
       <div class="mt-4 grid gap-2 sm:grid-cols-4">
@@ -70,17 +70,17 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
         </div>
       </div>
 
-      <form method="post" class="mt-4 border-t border-slate-100 pt-4" onsubmit="return confirm('¿Volver al tema por defecto (gris pizarra)?')">
+      <form method="post" class="mt-4 border-t border-slate-100 pt-4" onsubmit="return confirm('¿Volver al color institucional UDL (verde)?')">
         <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
         <input type="hidden" name="accion" value="restaurar">
-        <button type="submit" class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Restaurar color por defecto</button>
+        <button type="submit" class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Restaurar color institucional UDL</button>
       </form>
     </section>
 
     <section class="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500 shadow-sm">
       <h2 class="font-semibold text-slate-700">Otros ajustes</h2>
       <ul class="mt-2 list-disc list-inside space-y-1">
-        <li>La vinculación del número de WhatsApp se administra en <a href="/evolution.php" class="text-sky-700 underline">WhatsApp</a>.</li>
+        <li>La vinculación del número de WhatsApp se administra en <a href="/evolution.php" class="text-[#0b6b38] underline">WhatsApp</a>.</li>
         <li>Los usuarios se crean por línea de comandos (<code>bin/create_admin.php</code>); la gestión desde el panel está prevista para el despliegue.</li>
         <li>Esta instalación atiende a <strong>una sola escuela</strong>: no hay tenants ni personalización por usuario. Si alguna vez se requiere multi-escuela, la tabla <code>ajustes_app</code> es el punto de partida para agregar el scope.</li>
       </ul>

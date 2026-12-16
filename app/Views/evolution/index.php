@@ -9,8 +9,8 @@ $estado = $configuracion['estado_conexion'];
 // Semáforo + explicación en lenguaje llano.
 $visual = match ($estado) {
     'open' => [
-        'punto' => 'bg-emerald-500',
-        'chip' => 'bg-emerald-100 text-emerald-800',
+        'punto' => 'bg-[#eaf7ee]0',
+        'chip' => 'bg-[#0b6b38]/10 text-[#0b6b38]',
         'titulo' => 'Conectado y listo para enviar',
         'texto' => 'Los mensajes de las campañas autorizadas saldrán por este número de WhatsApp.',
     ],
@@ -50,7 +50,8 @@ $accionesAvanzadas = [
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Conexión de WhatsApp</title>
+<title>UDL AulaSender — Conexión de WhatsApp</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -66,7 +67,7 @@ $accionesAvanzadas = [
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><?= $escape($error) ?></div>
     <?php endif; ?>
     <?php if ($mensaje !== null): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><?= $escape($mensaje) ?></div>
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status"><?= $escape($mensaje) ?></div>
     <?php endif; ?>
 
     <!-- Estado actual -->
@@ -74,7 +75,7 @@ $accionesAvanzadas = [
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex items-start gap-4">
           <span class="relative mt-1 flex h-4 w-4">
-            <?php if ($estado === 'open'): ?><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"></span><?php endif; ?>
+            <?php if ($estado === 'open'): ?><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#82d115] opacity-60"></span><?php endif; ?>
             <span class="relative inline-flex h-4 w-4 rounded-full <?= $visual['punto'] ?>"></span>
           </span>
           <div>
@@ -105,26 +106,26 @@ $accionesAvanzadas = [
       </div>
 
       <?php if ($qr !== null): ?>
-        <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5">
-          <h3 class="font-semibold text-emerald-900">Paso 1 · Escanea este QR con el teléfono del número institucional</h3>
-          <ol class="mt-2 list-decimal list-inside space-y-1 text-sm text-emerald-900">
+        <div class="mt-6 rounded-xl border border-[#0b6b38]/25 bg-[#0b6b38]/5 p-5">
+          <h3 class="font-semibold text-[#0b6b38]">Paso 1 · Escanea este QR con el teléfono del número institucional</h3>
+          <ol class="mt-2 list-decimal list-inside space-y-1 text-sm text-[#0b6b38]">
             <li>Abre WhatsApp en el teléfono.</li>
             <li>Menú (⋮) o Ajustes → <strong>Dispositivos vinculados</strong>.</li>
             <li><strong>Vincular un dispositivo</strong> y apunta la cámara a este código.</li>
           </ol>
           <div class="mt-4 flex flex-wrap items-center gap-6">
-            <img src="<?= $escape($qr) ?>" alt="Código QR de vinculación de WhatsApp" class="h-56 w-56 rounded-lg border border-emerald-200 bg-white p-2">
+            <img src="<?= $escape($qr) ?>" alt="Código QR de vinculación de WhatsApp" class="h-56 w-56 rounded-lg border border-[#0b6b38]/25 bg-white p-2">
             <div class="space-y-2 text-sm">
-              <p class="text-emerald-900">El QR caduca en ~30 segundos; si se agota, genera uno nuevo.</p>
+              <p class="text-[#0b6b38]">El QR caduca en ~30 segundos; si se agota, genera uno nuevo.</p>
               <form method="post">
                 <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
                 <input type="hidden" name="accion" value="solicitar_qr">
-                <button type="submit" class="rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm hover:bg-emerald-100">Generar QR nuevo</button>
+                <button type="submit" class="rounded-lg border border-[#0b6b38]/35 bg-white px-4 py-2 text-sm hover:bg-[#dff3e7]">Generar QR nuevo</button>
               </form>
               <form method="post">
                 <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
                 <input type="hidden" name="accion" value="consultar_estado">
-                <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600">Ya lo escaneé · comprobar conexión</button>
+                <button type="submit" class="rounded-lg bg-[#0b6b38] px-4 py-2 text-sm font-medium text-white hover:bg-[#095c30]">Ya lo escaneé · comprobar conexión</button>
               </form>
             </div>
           </div>

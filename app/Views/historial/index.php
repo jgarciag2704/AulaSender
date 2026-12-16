@@ -20,7 +20,8 @@ $baseQuery = $parametros === [] ? '' : '&' . http_build_query($parametros);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — Historial de envíos</title>
+<title>UDL AulaSender — Historial de envíos</title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">

@@ -42,7 +42,7 @@ final class AjustesController
                         }
                         $color = trim((string) ($_POST['color_acento'] ?? ''));
                         if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
-                            throw new InvalidArgumentException('Selecciona un color válido (hexadecimal de 6 dígitos, ej. #1d4ed8).');
+                            throw new InvalidArgumentException('Selecciona un color válido (hexadecimal de 6 dígitos, ej. #0b6b38).');
                         }
                         Ajuste::guardar(Marca::CLAVE, Marca::normalizar($color), (int) $usuario['id']);
                         Auditoria::registrar((int) $usuario['id'], 'marca_color_actualizada', 'ajustes_app', null, [

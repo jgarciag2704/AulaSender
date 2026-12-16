@@ -21,7 +21,8 @@ $id = (int) ($aspirante['id'] ?? 0);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — <?= $escape($aspirante['nombre'] ?? 'Aspirante') ?></title>
+<title>UDL AulaSender — <?= $escape($aspirante['nombre'] ?? 'Aspirante') ?></title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -31,13 +32,13 @@ $id = (int) ($aspirante['id'] ?? 0);
     <?php if ($error !== null): ?>
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><?= $escape($error) ?></div>
     <?php elseif ($mensaje !== null): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><?= $escape($mensaje) ?></div>
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status"><?= $escape($mensaje) ?></div>
     <?php endif; ?>
 
     <?php if ($aspirante === null): ?>
       <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
         No hay aspirante que mostrar.
-        <a href="/aspirantes.php" class="mt-2 block text-sky-700 underline">Volver al listado</a>
+        <a href="/aspirantes.php" class="mt-2 block text-[#0b6b38] underline">Volver al listado</a>
       </div>
     <?php else: ?>
 
@@ -127,7 +128,7 @@ $id = (int) ($aspirante['id'] ?? 0);
       </section>
 
       <!-- Autorización de WhatsApp -->
-      <section class="rounded-xl border <?= $autorizacionActual === 'autorizado' ? 'border-emerald-300' : 'border-slate-200' ?> bg-white p-5 shadow-sm">
+      <section class="rounded-xl border <?= $autorizacionActual === 'autorizado' ? 'border-[#0b6b38]/35' : 'border-slate-200' ?> bg-white p-5 shadow-sm">
         <h2 class="text-base font-semibold">Autorización para WhatsApp</h2>
         <p class="mt-1 text-sm text-slate-500">
           Independiente del estado de seguimiento. Un aspirante <em>interesado</em> no está autorizado por
@@ -171,7 +172,7 @@ $id = (int) ($aspirante['id'] ?? 0);
                      placeholder="Ej. marcó la casilla del formato y firmó"
                      class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal text-sm">
             </label>
-            <button class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600" type="submit">
+            <button class="rounded-lg bg-[#0b6b38] px-4 py-2 text-sm font-medium text-white hover:bg-[#095c30]" type="submit">
               Registrar autorización
             </button>
           </form>
@@ -200,7 +201,7 @@ $id = (int) ($aspirante['id'] ?? 0);
     <!-- Conversion a contacto -->
     <?php $contactoVinculado = (int) ($aspirante['contacto_id'] ?? 0); ?>
     <?php if ($contactoVinculado > 0): ?>
-      <section class="rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-900">
+      <section class="rounded-xl border border-[#0b6b38]/35 bg-[#eaf7ee] p-5 text-sm text-[#0b6b38]">
         <h2 class="text-base font-semibold">✔ Convertido en contacto</h2>
         <p class="mt-1">
           Está vinculado al contacto <strong>#<?= $contactoVinculado ?></strong>
@@ -215,7 +216,7 @@ $id = (int) ($aspirante['id'] ?? 0);
           Este expediente y el contacto son registros separados: los datos del papel quedan aquí y
           el contacto es el que usa la maquinaria de campañas. No se fusionan ni se sincronizan.
         </p>
-        <a class="mt-3 inline-block rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50"
+        <a class="mt-3 inline-block rounded-lg border border-[#0b6b38]/35 bg-white px-4 py-2 text-sm text-[#0b6b38] hover:bg-[#eaf7ee]"
            href="/contactos.php?buscar=<?= $escape($aspirante['telefono_normalizado'] ?? '') ?>">Ver en Contactos</a>
       </section>
     <?php elseif ($aspirante['estado'] !== 'inscrito'): ?>
@@ -228,7 +229,7 @@ $id = (int) ($aspirante['id'] ?? 0);
         </p>
       </section>
     <?php else: ?>
-      <section class="rounded-xl border-2 border-sky-300 bg-white p-5 shadow-sm">
+      <section class="rounded-xl border-2 border-[#0b6b38]/35 bg-white p-5 shadow-sm">
         <h2 class="text-base font-semibold">Paso final: darlo de alta como contacto</h2>
 
         <?php if ($conversion['excluido']): ?>
@@ -238,7 +239,7 @@ $id = (int) ($aspirante['id'] ?? 0);
           </div>
         <?php endif; ?>
 
-        <div class="mt-3 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        <div class="mt-3 rounded-lg bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]">
           <?php if ($conversion['estado'] === 'vincular'): ?>
             Ya existe un contacto con este teléfono
             <?php foreach ($conversion['candidatos'] as $candidato): ?>
@@ -264,7 +265,7 @@ $id = (int) ($aspirante['id'] ?? 0);
             <input name="nota" required maxlength="200" placeholder="Ej. inscrito en el sistema escolar el 14/12, folio 2026-114"
                    class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal text-sm">
           </label>
-          <button class="rounded-lg bg-sky-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-600" type="submit">
+          <button class="rounded-lg bg-[#0b6b38] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#095c30]" type="submit">
             Convertir en contacto
           </button>
         </form>

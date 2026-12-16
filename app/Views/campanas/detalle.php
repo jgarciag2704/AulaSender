@@ -29,7 +29,8 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AulaSender — <?= $escape($campana['nombre'] ?? 'Campaña') ?></title>
+<title>UDL AulaSender — <?= $escape($campana['nombre'] ?? 'Campaña') ?></title>
+<link rel="icon" href="/img/udl-logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
@@ -39,13 +40,13 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
     <?php if ($error !== null): ?>
       <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert"><?= $escape($error) ?></div>
     <?php elseif ($mensaje !== null): ?>
-      <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><?= $escape($mensaje) ?></div>
+      <div class="rounded-lg border border-[#0b6b38]/25 bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]" role="status"><?= $escape($mensaje) ?></div>
     <?php endif; ?>
 
     <?php if ($campana === null): ?>
       <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
         No hay campaña para mostrar.
-        <a href="/campanas.php" class="mt-2 block text-sky-700 underline">Volver al listado</a>
+        <a href="/campanas.php" class="mt-2 block text-[#0b6b38] underline">Volver al listado</a>
       </div>
     <?php else: ?>
       <?php [$etiqueta, $color] = $etiquetasEstado[$campana['estado']] ?? [$campana['estado'], 'bg-slate-100 text-slate-700']; ?>
@@ -65,7 +66,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
             <?php if ($numero > 1): ?><li aria-hidden="true" class="mx-2 h-px flex-1 <?= $pasoActual > $numero ? 'bg-slate-400' : 'bg-slate-200' ?>"></li><?php endif; ?>
             <li class="flex items-center gap-2">
               <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold
-                <?= $pasoActual > $numero ? 'bg-emerald-600 text-white' : ($pasoActual === $numero ? 'bg-acento' : 'bg-slate-200 text-slate-500') ?>">
+                <?= $pasoActual > $numero ? 'bg-[#0b6b38] text-white' : ($pasoActual === $numero ? 'bg-acento' : 'bg-slate-200 text-slate-500') ?>">
                 <?= $pasoActual > $numero ? '✓' : $numero ?>
               </span>
               <span class="<?= $pasoActual === $numero ? 'font-semibold text-slate-900' : 'text-slate-500' ?>"><?= $escape($titulo) ?></span>
@@ -133,7 +134,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
           <dl class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-6">
             <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Destinatarios</dt><dd class="mt-1 text-xl font-semibold"><?= $escape($campana['total_destinatarios']) ?></dd></div>
             <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Pendientes</dt><dd class="mt-1 text-xl font-semibold"><?= $escape($conteos['pendiente']) ?></dd></div>
-            <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Enviados</dt><dd class="mt-1 text-xl font-semibold text-emerald-700"><?= $escape($conteos['enviado']) ?></dd></div>
+            <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Enviados</dt><dd class="mt-1 text-xl font-semibold text-[#0b6b38]"><?= $escape($conteos['enviado']) ?></dd></div>
             <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Fallidos</dt><dd class="mt-1 text-xl font-semibold text-red-700"><?= $escape(max(0, $conteos['fallido'] - $conteos['incierto'])) ?></dd></div>
             <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Inciertos</dt><dd class="mt-1 text-xl font-semibold text-amber-700"><?= $escape($conteos['incierto']) ?></dd></div>
             <div class="rounded-lg border border-slate-200 p-3"><dt class="text-xs uppercase text-slate-500">Excluidos/Duplic.</dt><dd class="mt-1 text-xl font-semibold"><?= $escape($campana['total_excluidos']) ?> / <?= $escape($campana['total_duplicados_omitidos']) ?></dd></div>
@@ -159,9 +160,9 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
 
         <?php if ($campana['estado'] === 'en_revision'): ?>
           <!-- Paso 3-4: autorización -->
-          <section class="rounded-xl border-2 border-sky-300 bg-white p-5 shadow-sm">
+          <section class="rounded-xl border-2 border-[#0b6b38]/35 bg-white p-5 shadow-sm">
             <h2 class="text-lg font-semibold">Paso 3 · Autorizar el envío</h2>
-            <div class="mt-2 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            <div class="mt-2 rounded-lg bg-[#eaf7ee] px-4 py-3 text-sm text-[#0b6b38]">
               Si se autoriza, <strong>el worker enviará este mensaje a <?= $escape($campana['total_destinatarios']) ?> destinatarios</strong>
               (los de arriba, ya con sus datos personales). Después del envío solo puedes cancelar lo pendiente, no retirar mensajes ya entregados.
             </div>
@@ -178,7 +179,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
                 $detalleRevision .= ' el ' . $campana['revision_en'];
             }
             $avisosRevision = [
-                'al_dia' => [$detalleRevision, 'border-emerald-200 bg-emerald-50 text-emerald-900'],
+                'al_dia' => [$detalleRevision, 'border-[#0b6b38]/25 bg-[#eaf7ee] text-[#0b6b38]'],
                 'pendiente' => ['Falta confirmar la revisión de esta lista. Nadie puede autorizar el envío hasta que alguien la revise.', 'border-amber-300 bg-amber-50 text-amber-900'],
                 'obsoleta' => ['La lista cambió desde la última revisión. Vuelve a confirmarla antes de autorizar: el conteo que se revisó ya no es el actual.', 'border-red-300 bg-red-50 text-red-800'],
             ];
@@ -214,7 +215,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
                   <input name="nota_autorizacion" maxlength="255" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" placeholder="Ej. Visto bueno de dirección — periodo 2026">
                 </label>
                 <button type="submit" <?= $estadoRevision === 'al_dia' ? '' : 'disabled' ?>
-                        class="rounded-lg px-5 py-2.5 text-sm font-semibold text-white <?= $estadoRevision === 'al_dia' ? 'bg-sky-700 hover:bg-sky-600' : 'bg-slate-300 cursor-not-allowed' ?>">
+                        class="rounded-lg px-5 py-2.5 text-sm font-semibold text-white <?= $estadoRevision === 'al_dia' ? 'bg-[#0b6b38] hover:bg-[#095c30]' : 'bg-slate-300 cursor-not-allowed' ?>">
                   ✔ Autorizar envío
                 </button>
                 <?php if ($estadoRevision !== 'al_dia'): ?>
@@ -255,7 +256,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
             </div>
           </section>
         <?php elseif ($campana['estado'] === 'autorizada'): ?>
-          <section class="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-900">
+          <section class="rounded-xl border-2 border-[#0b6b38]/35 bg-[#eaf7ee] p-5 text-sm text-[#0b6b38]">
             <h2 class="text-base font-semibold">✔ Paso 3 completado — campaña autorizada, en cola</h2>
             <p class="mt-1">
               Autorizada el <?= $escape($campana['autorizado_en']) ?><?= $campana['nota_autorizacion'] ? ' — nota: ' . $escape($campana['nota_autorizacion']) : '' ?>.
@@ -266,7 +267,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
             </p>
           </section>
         <?php elseif ($campana['estado'] === 'en_envio'): ?>
-          <section class="rounded-xl border border-indigo-200 bg-indigo-50 p-5 text-sm text-indigo-900">
+          <section class="rounded-xl border border-[#82d115]/40 bg-[#f3fbe8] p-5 text-sm text-[#3f6a0a]">
             <h2 class="text-base font-semibold">Paso 4 · Envío en marcha</h2>
             <p class="mt-1">
               Iniciada el <?= $escape($campana['iniciada_en'] ?? '—') ?>. Progreso:
@@ -284,7 +285,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
             <p class="mt-1">El worker no reclamará nuevos destinos hasta reanudarla.</p>
           </section>
         <?php elseif ($campana['estado'] === 'completada'): ?>
-          <section class="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
+          <section class="rounded-xl border border-[#0b6b38]/25 bg-[#eaf7ee] p-5 text-sm text-[#0b6b38]">
             <h2 class="text-base font-semibold">✔ Campaña terminada</h2>
             <p class="mt-1">
               Finalizada el <?= $escape($campana['finalizada_en'] ?? '—') ?>:
@@ -311,7 +312,7 @@ $urlCampana = '//' . ($_SERVER['HTTP_HOST'] ?? 'localhost:3005') . '/campana.php
                 <input type="hidden" name="_csrf" value="<?= $escape($csrf) ?>">
                 <input type="hidden" name="id" value="<?= $escape($campana['id']) ?>">
                 <input type="hidden" name="accion" value="reanudar">
-                <button class="rounded-lg border border-emerald-300 bg-white px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50" type="submit">▶ Reanudar</button>
+                <button class="rounded-lg border border-[#0b6b38]/35 bg-white px-4 py-2 text-sm text-[#0b6b38] hover:bg-[#eaf7ee]" type="submit">▶ Reanudar</button>
               </form>
             <?php endif; ?>
             <?php if (in_array($campana['estado'], ['en_revision', 'autorizada', 'en_envio', 'pausada'], true)): ?>
